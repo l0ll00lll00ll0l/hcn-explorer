@@ -20,11 +20,11 @@ public class MatrixExtensionActivity extends MatrixActivity {
         super();
         ActivityCenter.interruptHcnGeneration();
         if (createdBodyNode.getParentNode() instanceof ApiNode apiNode) {
-            this.index = apiNode.getIndexes().get(0).getIndex();
+            this.index = apiNode.getFirstPrime().getIndex();
             this.power = createdBodyNode.getBodyNodeId();
         } else {
             TransitionNode transitionNode = (TransitionNode) createdBodyNode.getParentNode();
-            this.index = transitionNode.getIndexes().get(transitionNode.getIndexes().size() - 1).getIndex();
+            this.index = transitionNode.getLastPrime().getIndex();
             this.power = transitionNode.getTransitionFrom();
         }
         this.interval = ActivityCenter.getCurrentLapi();

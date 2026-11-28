@@ -7,35 +7,25 @@ import lombok.extern.slf4j.Slf4j;
 
 import com.hcn.db.DbBody;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 @Getter @Setter @Builder @Slf4j
 public class Body implements Comparable<Body>{
 
-    private static Body smallestBufferBody;
-    public static Body getSmallestBufferBody() {return smallestBufferBody;}
-    public static void setSmallestBufferBody(Body smallestBufferBody) {Body.smallestBufferBody = smallestBufferBody;}
-
-    public static void shiftNextHcnGeneratorBody() {
-        smallestBufferBody.matrixMaintainCheck();
-        smallestBufferBody = smallestBufferBody.largerBody;
-    }
-
-    public static void initialize() {
-        smallestBufferBody = TransitionNode.getLastTransition().getBodyList().getSmallestBody();
-    }
+    private static Body nextBody;
+    public static void reset() {nextBody = null;}
+    public static Body getNextBody() {return nextBody;}
+    public static void setNextBody(Body nextBody) {Body.nextBody = nextBody;}
 
     private BodyNode bodyNode;
     private ScientificNumber value;
     private ScientificNumber factor;
     private Body parent;
+    private final List<Body> acttiveOffsprings = new ArrayList<>();
     private final List<Body> offsprings = new ArrayList<>();
     private OffspringState offspringState;
     @Builder.Default
     private Integer tempId = null;
-    private Integer dbId = null;
     private Body smallerBody;
     private Body largerBody;
     private DbBody dbBody;
@@ -60,19 +50,13 @@ public class Body implements Comparable<Body>{
         return sb.toString();
     }
 
-    public String getBodyChain() {
-        StringBuilder sb = new StringBuilder();
-        buildChain(sb);
-        return sb.toString();
-    }
-
     public void buildChain(StringBuilder sb) {
         if (parent != null) {
             parent.buildChain(sb);
             sb.append(", ");
         }
         if (bodyNode.getParentNode() instanceof ApiNode apiNode) {
-            sb.append("p").append(apiNode.indexes.get(0).getIndex()).append("^").append(bodyNode.getBodyNodeId());
+            sb.append("p").append(apiNode.firstPrime.getIndex()).append("^").append(bodyNode.getBodyNodeId());
         } else {
             sb.append("t").append(bodyNode.getBodyNodeId());
         }
@@ -80,83 +64,10 @@ public class Body implements Comparable<Body>{
 
     public void deletedDeactivatedBodyDuringExtension() {
 
-        log.info("TBH this should not really happen {}", this);
+        //log.info("TBH this should not really happen {}", this);
         //bodyNode.deleteActiveBody(this);
     }
 
-    /*
-    public void deleteActiveBodyDuringExtension() {
-
-        log.debug("deleteActiveBodyDuringExtension body {}", this);
-        if (parent != null) {
-            parent.offsprings.remove(this);
-            parent.deletedOffsprings.add(this);
-            this.setOffspringState(OffspringState.DOMINATED_SUPERIOR_BODY);
-            log.debug("deleteActiveBodyDuringExtension parent {} body {}", parent, this);
-            if (!parent.deactivated && parent.offsprings.isEmpty()) {
-                parent.deactivate();
-            }
-        }
-
-        //bodyNode.deleteActiveBody(this);
-    }
-
-    public void deactivate() {
-
-        if (deactivated) {
-            log.info("silent deactivating body {}", this);
-            return;
-        }
-        log.info("deactivating body {}", this);
-        deactivated = true;
-        //bodyNode.deleteActiveBody(this);
-        //bodyNode.deactivateBody(this);
-
-        if (parent != null) {
-            parent.offsprings.remove(this);
-            parent.deletedOffsprings.add(this);
-            offspringState = OffspringState.UNEXTENDABLE;
-            log.debug("deactivate parent {} body {}", parent, this);
-            if (parent.offsprings.isEmpty()) {
-                parent.deactivate();
-            }
-        }
-    }
-
-     */
-
-    public void matrixMaintainCheck() {
-
-        if (parent != null) { parent.matrixMaintainCheck(); }
-
-        if (bodyNode.getParentNode() instanceof ApiNode apiNode) {
-            if (bodyNode.equals(apiNode.getLargestActiveBodyNode())) {
-                if (apiNode.equals(ApiNode.getLastApiNode())) {
-                    TransitionNode transitionNode = (TransitionNode) apiNode.getNextMatrixNode();
-                    if (bodyNode.getBodyNodeId() == transitionNode.getTransitionFrom()) {
-                        ApiNode.builder().prevMatrixNode(apiNode).nextMatrixNode(transitionNode).build().create();
-                    }
-                }
-                apiNode.createNextBodyNode();
-            }
-        }
-    }
-
-    public int getActiveHcnGeneratorCount() {
-        if (bodyNode == null) {
-            log.error("getActiveHcnGeneratorCount called on body with null bodyNode: value={} factor={}  parent={}", value, factor, parent);
-            return 0;
-        }
-        if (bodyNode.getParentNode() instanceof TransitionNode transitionNode && transitionNode.getTransitionTo() == 1) {
-            return 1;
-        } else {
-            int activeHcnGeneratorCount = 0;
-            for (Body offspring : offsprings) {
-                activeHcnGeneratorCount += offspring.getActiveHcnGeneratorCount();
-            }
-            return activeHcnGeneratorCount;
-        }
-    }
 
     public void createPowerGroups(HcnGenerator hcnGenerator) {
         if (parent != null) {
@@ -165,14 +76,14 @@ public class Body implements Comparable<Body>{
             if (bodyNode.getParentNode() instanceof ApiNode apiNode) {
                 if (bodyNode.getBodyNodeId() < currentPower) {
                     hcnGenerator.getPowerGroupPowers().add(bodyNode.getBodyNodeId());
-                    hcnGenerator.getPowerGroupIndexes().add(apiNode.indexes.get(0).getIndex());
+                    hcnGenerator.getPowerGroupIndexes().add(apiNode.firstPrime.getIndex());
                 }
             } else {
                 TransitionNode transitionNode = (TransitionNode) bodyNode.getParentNode();
                 if (transitionNode.getTransitionFrom() < currentPower) {
-                    if (transitionNode.getIndexes().get(0).getIndex() < bodyNode.getBodyNodeId()) {
+                    if (transitionNode.firstPrime.getIndex() < bodyNode.getBodyNodeId()) {
                         hcnGenerator.getPowerGroupPowers().add(transitionNode.getTransitionFrom());
-                        hcnGenerator.getPowerGroupIndexes().add(transitionNode.indexes.get(0).getIndex());
+                        hcnGenerator.getPowerGroupIndexes().add(transitionNode.firstPrime.getIndex());
                     }
                 }
                 hcnGenerator.getPowerGroupPowers().add(transitionNode.getTransitionTo());
@@ -184,18 +95,50 @@ public class Body implements Comparable<Body>{
         }
     }
 
-    /*
-    public void deletePolledBody() {
+    public void delete() {
 
-        bodyNode.getParentNode().getBodyList().deleteMaintain(this);
-        if (parent != null) {
-            parent.getOffsprings().remove(this);
-            setOffspringState(OffspringState.POLLED_OFFSPRING);
-            parent.getPolledOffsprings().add(this);
-            if (parent.getOffsprings().isEmpty()) {
-                parent.deletePolledBody(); }
+        //log.debug("delete {}, acttiveOffsprings: {}", this, acttiveOffsprings);
+        if (acttiveOffsprings.isEmpty()) {
+            offspringState = OffspringState.POLLED_OFFSPRING;
+            if (bodyNode.getParentNode().getSmallestActiveBody().equals(this)) {
+                //log.debug("getSmallestActiveBody body {}", this);
+                bodyNode.getParentNode().setSmallestActiveBody(bodyNode.getParentNode().getSmallestActiveBody().largerBody);
             }
+            bodyNode.decreaseActiveOffspringCounter();
+            if (parent != null) {
+                parent.acttiveOffsprings.remove(this);
+                if (parent.acttiveOffsprings.isEmpty()) {
+                    parent.delete();
+                }
+            }
+        } else {
+            //log.debug("Deleting {} lastOffspringstate: {}", this, getLastOffspring().offspringState);
+            /*
+            if (getLastOffspring().offspringState.equals(OffspringState.DEADEND_OFFSPRING)) {
+                offspringState = OffspringState.DEADEND_OFFSPRING;
+                while (OffspringState.DEADEND_OFFSPRING.equals(bodyNode.getParentNode().getSmallestActiveBody().offspringState)) {
+                    bodyNode.getParentNode().setSmallestActiveBody(bodyNode.getParentNode().getSmallestActiveBody().largerBody);
+                }
+                if (parent != null) { parent.delete(); }
+            }
+
+             */
+        }
+
+        if (bodyNode.getActiveOffspringCounter() == 0) {
+            log.debug("delete bodyNode {}", bodyNode);
+            if (bodyNode.getParentNode().getSmallestActiveBodyNode().equals(bodyNode)) {
+                bodyNode.getParentNode().setSmallestActiveBodyNode(bodyNode.getLargerBodyNode());
+            }
+        }
     }
 
-     */
+    public Body getOffspringByBodyNode(BodyNode nextBodyNode) {
+        for (Body offspring : offsprings) {
+            if (offspring.bodyNode.equals(nextBodyNode)) {
+                return offspring;
+            }
+        }
+        return null;
+    }
 }

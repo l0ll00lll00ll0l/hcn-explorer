@@ -13,6 +13,7 @@ import com.hcn.db.MatrixSerializer;
 import com.hcn.event.ActivityCenter;
 import com.hcn.newCore.*;
 import com.hcn.newCore.interval.ActiveInterval;
+import lombok.extern.slf4j.Slf4j;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -25,7 +26,6 @@ import org.springframework.web.bind.annotation.ResponseBody;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -33,6 +33,7 @@ import java.util.Map;
 import java.util.Set;
 
 @Controller
+@Slf4j
 public class NewCoreController {
 
     private Matrix matrix;
@@ -99,7 +100,7 @@ public class NewCoreController {
                                 @RequestParam(defaultValue = "") String subtab,
                                 @RequestParam(defaultValue = "0") int matrixNodeIdx,
                                 @RequestParam(defaultValue = "-1") int bodyNodeId) {
-        return tab(model, tab, subtab, matrixNodeIdx, bodyNodeId, -1);
+        return tab(model, tab, subtab, matrixNodeIdx, bodyNodeId, -1, true);
     }
 
     @PostMapping("/bodybuffer/prove")
@@ -122,6 +123,7 @@ public class NewCoreController {
         currentLogLevel = level.toUpperCase();
         LoggerContext ctx = (LoggerContext) LoggerFactory.getILoggerFactory();
         ctx.getLogger("com.hcn.newCore").setLevel(Level.toLevel(currentLogLevel));
+        ctx.getLogger("com.hcn.controller").setLevel(Level.toLevel(currentLogLevel));
         return "redirect:/bodybuffer";
     }
 
@@ -146,7 +148,8 @@ public class NewCoreController {
                       @RequestParam(defaultValue = "") String subtab,
                       @RequestParam(defaultValue = "-1") int matrixNodeIdx,
                       @RequestParam(defaultValue = "-1") int bodyNodeId,
-                      @RequestParam(defaultValue = "-1") int lapi) {
+                      @RequestParam(defaultValue = "-1") int lapi,
+                      @RequestParam(defaultValue = "true") boolean activeOnly) {
         activeTab = tab;
         model.addAttribute("matrix", matrix);
         List<MatrixNode> chain = getMatrixChain();
@@ -156,10 +159,23 @@ public class NewCoreController {
             case "bodybuffer" -> {
                 model.addAttribute("matrixChain", getMatrixChain());
             }
-            case "matrix" -> {}
+            case "matrix" -> {
+                List<List<BodyNodeRow>> bodyNodesPerNode = new ArrayList<>();
+                for (MatrixNode node : chain) {
+                    List<BodyNodeRow> rows = new ArrayList<>();
+                    BodyNode walker = node.getSmallestActiveBodyNode();
+                    while (walker != null) {
+                        rows.add(0, new BodyNodeRow(walker.getBodyNodeId(), walker.getValue().toString(), walker.getFactor().toString(), lppOffspring(walker), walker.getActiveOffspringCounter()));
+                        walker = walker.getLargerBodyNode();
+                    }
+                    bodyNodesPerNode.add(rows);
+                }
+                model.addAttribute("bodyNodesPerNode", bodyNodesPerNode);
+            }
             case "bodylist" -> {
                 activeBodyList = matrixNodeIdx == -1 ? (activeBodyList == -1 ? chain.size() - 1 : activeBodyList) : matrixNodeIdx;
                 model.addAttribute("activeBodyList", activeBodyList);
+                model.addAttribute("activeOnly", activeOnly);
             }
             case "bodynode" -> {
                 if (matrixNodeIdx >= 0) activeMatrixNodeIdx = matrixNodeIdx;
@@ -171,7 +187,7 @@ public class NewCoreController {
                 BodyNode selected = node.getBodyNode(activeBodyNodeId);
                 if (selected == null) selected = node.getSmallestActiveBodyNode();
                 model.addAttribute("selectedBodyNode", selected);
-                model.addAttribute("activeBodyNodes", getBodyNodesForNode(node));
+                model.addAttribute("activeBodyNodes", getBodyNodes(node));
             }
             case "database" -> {
                 activeSubTab = subtab.isEmpty() ? (activeSubTab != null ? activeSubTab : "hcn") : subtab;
@@ -231,16 +247,6 @@ public class NewCoreController {
         return "tabs/" + tab + " :: content";
     }
 
-    private List<BodyNode> getBodyNodesForNode(MatrixNode node) {
-        List<BodyNode> result = new ArrayList<>();
-        BodyNode walker = node.getSmallestActiveBodyNode();
-        while (walker != null) {
-            result.add(walker);
-            walker = walker.getLargerBodyNode();
-        }
-        return result;
-    }
-
     private String getBodyNodesPerMatrixNodeJson(List<MatrixNode> chain) {
         StringBuilder sb = new StringBuilder("[");
         for (int i = 0; i < chain.size(); i++) {
@@ -264,6 +270,7 @@ public class NewCoreController {
         currentLogLevel = level.toUpperCase();
         LoggerContext ctx = (LoggerContext) LoggerFactory.getILoggerFactory();
         ctx.getLogger("com.hcn.newCore").setLevel(Level.toLevel(currentLogLevel));
+        ctx.getLogger("com.hcn.controller").setLevel(Level.toLevel(currentLogLevel));
         return "redirect:/newcore";
     }
 
@@ -470,16 +477,13 @@ public class NewCoreController {
 
 
 
-    public List<Body> getBodies(BodyList bodyList) {
+    public List<Body> getBodies(MatrixNode node, boolean activeOnly) {
         List<Body> bodies = new ArrayList<>();
-        Body current = bodyList.getSmallestBody();
-        while (current.getSmallerBody() != null) {
-            current = current.getSmallerBody();
+        Body current = node.getSmallestActiveBody();
+        if (!activeOnly) {
+            while (current.getSmallerBody() != null) current = current.getSmallerBody();
         }
-        while (current != null) {
-            bodies.add(current);
-            current = current.getLargerBody();
-        }
+        while (current != null) { bodies.add(current); current = current.getLargerBody(); }
         return bodies;
     }
 
@@ -520,15 +524,6 @@ public class NewCoreController {
         return bodies;
     }
 
-    public List<Body> getActiveBodiesChain(BodyList bodyList) {
-        List<Body> bodies = new ArrayList<>();
-        Body current = bodyList.getSmallestBody();
-        while (current != null) {
-            bodies.add(current);
-            current = current.getLargerBody();
-        }
-        return bodies;
-    }
 
     public String guiString(Body body) {
         if (body == null) return "";
@@ -538,14 +533,14 @@ public class NewCoreController {
         return sb.toString();
     }
 
-                private void buildGuiString(Body body, StringBuilder sb) {
+    private void buildGuiString(Body body, StringBuilder sb) {
         if (body.getParent() != null) {
             buildGuiString(body.getParent(), sb);
             sb.append(", ");
         }
         BodyNode node = body.getBodyNode();
         if (node.getParentNode() instanceof ApiNode apiNode) {
-            String idx = apiNode.getIndexes().isEmpty() ? "?" : String.valueOf(apiNode.getIndexes().get(0).getIndex());
+            String idx = apiNode.getFirstPrime() != null ? String.valueOf(apiNode.getFirstPrime().getIndex()) : "?";
             sb.append("p").append(idx).append("^").append(node.getBodyNodeId());
         } else {
             sb.append("t").append(node.getBodyNodeId());
@@ -625,6 +620,13 @@ public class NewCoreController {
     }
 
     public record OffspringCell(String label, String bg, String color) {}
+    public record BodyNodeRow(int bodyNodeId, String value, String factor, String lpp, int activeOffspringCounter) {}
+
+    public List<OffspringCell> activeOffspringCells(Body body) {
+        List<OffspringCell> cells = new ArrayList<>();
+        body.getActtiveOffsprings().forEach(b -> cells.add(new OffspringCell(bodyNodeLabel(b), null, null)));
+        return cells;
+    }
 
     public List<OffspringCell> offspringCells(Body body) {
         List<OffspringCell> cells = new ArrayList<>();
@@ -639,13 +641,12 @@ public class NewCoreController {
 
     public String matrixNodeLabel(MatrixNode node) {
         if (node instanceof ApiNode a) {
-            if (a.getIndexes().isEmpty()) return "p?";
-            return "p" + a.getIndexes().get(0).getIndex();
+            return a.getFirstPrime() != null ? "p" + a.getFirstPrime().getIndex() : "p?";
         }
         if (node instanceof TransitionNode t) {
-            if (t.getIndexes().isEmpty()) return "t?";
-            if (t.getIndexes().size() == 1) return "p" + t.getIndexes().get(0).getIndex();
-            return "p" + t.getIndexes().get(0).getIndex() + "→p" + t.getIndexes().get(t.getIndexes().size() - 1).getIndex();
+            String from = t.getFirstPrime() != null ? "p" + t.getFirstPrime().getIndex() : "p?";
+            String to = t.getLastPrime() != null ? "p" + t.getLastPrime().getIndex() : "p?";
+            return from + "→" + to;
         }
         return "";
     }
@@ -655,6 +656,12 @@ public class NewCoreController {
         BodyNode walker = node.getSmallestActiveBodyNode();
         while (walker != null) { result.add(0, walker); walker = walker.getLargerBodyNode(); }
         return result;
+    }
+
+    public String lppOffspring(BodyNode bn) {
+        Body lpp = bn.getLastCreatedBody();
+        if (lpp == null) return "null";
+        return guiString(lpp);
     }
 
     public int totalActiveBodyCount(MatrixNode node) {

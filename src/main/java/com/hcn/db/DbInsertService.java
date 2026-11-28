@@ -226,8 +226,9 @@ public class DbInsertService {
 
     private void appendBody(Body body) {
         if (bodyCount > 0) bodyBuffer.append(",");
-        body.setDbId(bodyIdCounter++);
-        bodyBuffer.append("(").append(body.getDbId())
+        //body.setDbId(bodyIdCounter++);
+        bodyBuffer.append("(")
+                //.append(body.getDbId())
                 .append(",'").append(toArrayLiteral(body.getDbBody().getHead()))
                 .append("','").append(toArrayLiteral(body.getDbBody().getTail()))
                 .append("')");
@@ -322,10 +323,10 @@ public class DbInsertService {
     private void processBodyDeletionEvent(BodyDeletionEvent e) {
         int nonProvedCount = 0;
         for (Body body : e.getDeletedBodies()) {
-            if (body.getDbId() == null) {
+            //if (body.getDbId() == null) {
                 appendBody(body);
                 nonProvedCount++;
-            }
+            //}
         }
         for (Body body : e.getDeletedBodies()) {
             appendBodyLifecycle(body);

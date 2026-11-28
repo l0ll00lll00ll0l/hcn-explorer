@@ -196,7 +196,7 @@ public class MatrixDeserializer {
         dbTemplate.query("SELECT * FROM tmp_prime WHERE matrix_node_id IS NOT NULL ORDER BY matrix_node_id, index", rs -> {
             int primeIndex = rs.getInt("index");
             int matrixNodeId = rs.getInt("matrix_node_id");
-            matrixNodeMap.get(matrixNodeId).getIndexes().add(Prime.getPrime(primeIndex));
+            //matrixNodeMap.get(matrixNodeId).getIndexes().add(Prime.getPrime(primeIndex));
         });
 
         // Wire prev/next and bodyList
@@ -215,7 +215,7 @@ public class MatrixDeserializer {
                 int sz = 0;
                 Body largest = smallest;
                 while (walker != null) { sz++; largest = walker; walker = walker.getLargerBody(); }
-                node.setBodyList(BodyList.builder().smallestBody(smallest).largestBody(largest).size(sz).build());
+                //node.setBodyList(BodyList.builder().smallestBody(smallest).largestBody(largest).size(sz).build());
             }
         });
     }
@@ -251,7 +251,7 @@ public class MatrixDeserializer {
             body.setFirstDominatedHcn(firstDominatedHcnId != null ? hcnMap.get(firstDominatedHcnId) : null);
 
              */
-            body.setDbId(dbId);
+            //body.setDbId(dbId);
         });
     }
 
@@ -276,7 +276,7 @@ public class MatrixDeserializer {
     private void buildOffsprings() {
         for (Body body : bodyMap.values()) {
             if (body.getBodyNode() == null || body.getParent() == null) continue;
-            body.getParent().getOffsprings().add(body);
+            body.getParent().getActtiveOffsprings().add(body);
         }
     }
 

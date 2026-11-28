@@ -31,7 +31,7 @@ public class DbBody {
             lastPower = transitionNode.getTransitionFrom();
         }
 
-        if (tail.get(tail.size() - 1) == currentBody.getBodyNode().getParentNode().getIndexes().get(0).getIndex()) {
+        if (tail.get(tail.size() - 1) == currentBody.getBodyNode().getParentNode().getFirstPrime().getIndex()) {
             lastPower--;
             tail.remove(tail.size() - 1);
         }
@@ -43,7 +43,7 @@ public class DbBody {
                 break;
             } else {
                 if (currentApiPower > lastPower) {
-                    tail.add(currentBody.getBodyNode().getParentNode().getIndexes().get(0).getIndex());
+                    tail.add(currentBody.getBodyNode().getParentNode().getFirstPrime().getIndex());
                     lastPower = currentApiPower;
                 }
             }

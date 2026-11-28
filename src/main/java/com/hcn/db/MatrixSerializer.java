@@ -73,7 +73,7 @@ public class MatrixSerializer {
 
 
     private void resetHcnGeneratorHcns(Matrix matrix) {
-        Body hcnGenerator = TransitionNode.lastTransition.getBodyList().getSmallestBody();
+        Body hcnGenerator = TransitionNode.lastTransition.getLimitBody();
         while (hcnGenerator != null) {
             resetBodyHcnTempIds(hcnGenerator);
             hcnGenerator = hcnGenerator.getLargerBody();
@@ -178,6 +178,7 @@ public class MatrixSerializer {
         java.util.Set<Integer> insertedPrimeIndexes = new java.util.HashSet<>();
         MatrixNode currentNode = TransitionNode.lastTransition;
         while (currentNode != null) {
+            /*
             for (Prime prime : currentNode.getIndexes()) {
                 if (!first) sb.append(", ");
                 first = false;
@@ -190,6 +191,8 @@ public class MatrixSerializer {
                 insertedPrimeIndexes.add(prime.getIndex());
             }
             currentNode = currentNode.getPrevMatrixNode();
+
+             */
         }
 /*
         if (matrix.getNextLapi() != null) {
@@ -356,9 +359,9 @@ public class MatrixSerializer {
                 current.getValue().getMantissa(),
                 current.getValue().getExponent(),
                 current.getFactor().getMantissa(),
-                current.getFactor().getExponent(),
+                current.getFactor().getExponent()));
                 //current.isExtended(),
-                current.getDbId() != null ? current.getDbId() : "NULL"));
+                //current.getDbId() != null ? current.getDbId() : "NULL"));
     }
 
     public String buildHcnInsert() {

@@ -2,31 +2,31 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
 <div th:fragment="content">
-    <div class="bodylist-selector">
-        <span th:each="node, iter : ${matrixChain}">
-            <button class="bodylist-btn" th:classappend="${iter.index == activeBodyList ? ' active' : ''}"
-                    th:attr="onclick='selectBodyList(' + ${iter.index} + ')'"
-                    th:if="${node instanceof T(com.hcn.newCore.ApiNode)}"
-                    th:text="${node.indexes.isEmpty() ? 'p?' : 'p' + node.indexes.get(0).index}"></button>
-            <button class="bodylist-btn" th:classappend="${iter.index == activeBodyList ? ' active' : ''}"
-                    th:attr="onclick='selectBodyList(' + ${iter.index} + ')'"
-                    th:if="${node instanceof T(com.hcn.newCore.TransitionNode)}"
-                    th:text="${node.indexes.isEmpty() ? 't?' : ('p' + node.indexes.get(0).index + '→p' + node.indexes.get(node.indexes.size() - 1).index)}"></button>
-        </span>
+    <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 8px;">
+        <div class="bodylist-selector">
+            <span th:each="node, iter : ${matrixChain}">
+                <button class="bodylist-btn" th:classappend="${iter.index == activeBodyList ? ' active' : ''}"
+                        th:attr="onclick='selectBodyList(' + ${iter.index} + ')'"
+                        th:if="${node instanceof T(com.hcn.newCore.ApiNode)}"
+                        th:text="${node.firstPrime != null ? 'p' + node.firstPrime.index : 'p?'}"></button>
+                <button class="bodylist-btn" th:classappend="${iter.index == activeBodyList ? ' active' : ''}"
+                        th:attr="onclick='selectBodyList(' + ${iter.index} + ')'"
+                        th:if="${node instanceof T(com.hcn.newCore.TransitionNode)}"
+                        th:text="${node.firstPrime != null ? 'p' + node.firstPrime.index : 'p?'} + ${node.lastPrime != null ? '→p' + node.lastPrime.index : ''}"></button>
+            </span>
+        </div>
+        <label style="font-size: 12px;">
+            <input type="checkbox" id="activeOnlyCheckbox" th:checked="${activeOnly}" onchange="reloadBodyList(this)"> Active Bodies Only
+        </label>
     </div>
     <div th:each="node, iter : ${matrixChain}" class="bodylist-panel"
          th:id="'bodylist-' + ${iter.index}"
          th:style="${iter.index == activeBodyList ? '' : 'display:none;'}">
-        <div style="font-size: 11px; margin-bottom: 6px;">
-            <b>Size:</b> <span th:text="${node.bodyList != null ? node.bodyList.size : '-'}"></span>
-            &nbsp;|&nbsp;
-            <b>Largest Body:</b> <span th:text="${node.bodyList != null and node.bodyList.largestBody != null ? node.bodyList.largestBody.value : '-'}"></span>
-        </div>
         <table class="level-table">
-            <thead><tr><th>#</th><th>Body</th><th>Value</th><th>Factor</th><th>Log</th><th>Offsprings</th></tr></thead>
+            <thead><tr><th>#</th><th>Body</th><th>Value</th><th>Factor</th><th>Log</th><th>Offsprings</th><th>Active Offsprings</th></tr></thead>
             <tbody>
-                <tr th:if="${node instanceof T(com.hcn.newCore.ApiNode) and node.bodyList != null}"
-                    th:each="body, bIter : ${@newCoreController.getBodies(node.bodyList)}">
+                <tr th:if="${node instanceof T(com.hcn.newCore.ApiNode)}"
+                    th:each="body, bIter : ${@newCoreController.getBodies(node, activeOnly)}">
                     <td th:text="${bIter.index}"></td>
                     <td th:text="${@newCoreController.guiString(body)}"></td>
                     <td th:text="${body.value}"></td>
@@ -34,26 +34,49 @@
                     <td th:text="${body.value.logBase(body.factor)}"></td>
                     <td><span th:each="cell, s : ${@newCoreController.offspringCells(body)}"
                             th:text="${(s.first ? '' : ' ') + cell.label()}"></span></td>
+                    <td><span th:each="cell, s : ${@newCoreController.activeOffspringCells(body)}"
+                            th:text="${(s.first ? '' : ' ') + cell.label()}"></span></td>
                 </tr>
-                <tr th:if="${node instanceof T(com.hcn.newCore.TransitionNode) and node.bodyList != null}"
-                    th:each="body, bIter : ${@newCoreController.getBodies(node.bodyList)}">
+                <tr th:if="${node instanceof T(com.hcn.newCore.TransitionNode)}"
+                    th:each="body, bIter : ${@newCoreController.getBodies(node, activeOnly)}">
                     <td th:text="${bIter.index}"></td>
                     <td th:text="${@newCoreController.guiString(body)}"></td>
                     <td th:text="${body.value}"></td>
                     <td th:text="${body.factor}"></td>
                     <td th:text="${body.value.logBase(body.factor)}"></td>
                     <td><span th:each="cell, s : ${@newCoreController.offspringCells(body)}"
+                            th:text="${(s.first ? '' : ' ') + cell.label()}"></span></td>
+                    <td><span th:each="cell, s : ${@newCoreController.activeOffspringCells(body)}"
                             th:text="${(s.first ? '' : ' ') + cell.label()}"></span></td>
                 </tr>
             </tbody>
         </table>
     </div>
-    <script>
+    <script th:inline="javascript">
+        var currentActiveOnly = /*[[${activeOnly}]]*/ true;
+
         window.selectBodyList = function(idx) {
             document.querySelectorAll('.bodylist-panel').forEach(function(p) { p.style.display = 'none'; });
             document.querySelectorAll('.bodylist-btn').forEach(function(b) { b.classList.remove('active'); });
             document.getElementById('bodylist-' + idx).style.display = '';
             document.querySelectorAll('.bodylist-btn')[idx].classList.add('active');
+        };
+
+        var reloadSeq = 0;
+        window.reloadBodyList = function(cb) {
+            currentActiveOnly = cb.checked;
+            var activeIdx = /*[[${activeBodyList}]]*/ 0;
+            document.querySelectorAll('.bodylist-panel').forEach(function(p) {
+                if (p.style.display !== 'none') activeIdx = parseInt(p.id.replace('bodylist-', ''));
+            });
+            var seq = ++reloadSeq;
+            fetch('/newcore/tab?tab=bodylist&activeOnly=' + currentActiveOnly)
+                .then(r => r.text()).then(function(html) {
+                    if (seq !== reloadSeq) return;
+                    tabCache['bodylist'] = html;
+                    showTab('bodylist', html);
+                    selectBodyList(activeIdx);
+                });
         };
     </script>
 </div>

@@ -292,7 +292,7 @@ public class DbCacheService {
     }
 
     private void initializeNonDeletedDbBodyData() {
-        Body walker = TransitionNode.lastTransition.getBodyList().getSmallestBody();
+        Body walker = TransitionNode.lastTransition.getLimitBody();
         while (walker != null) {
             DbBody dbBody = walker.getDbBody();
             /*
@@ -303,7 +303,7 @@ public class DbCacheService {
              */
             bodyOrder.add(dbBody);
             activeBodyCount++;
-            if (walker.getDbId() != null) bodyCache.put(walker.getDbId(), dbBody);
+            //if (walker.getDbId() != null) bodyCache.put(walker.getDbId(), dbBody);
             walker = walker.getLargerBody();
         }
     }

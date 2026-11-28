@@ -23,39 +23,31 @@ public class HcnGenerator implements Comparable<HcnGenerator> {
     public static int getIdCounter() { return idCounter; }
 
     public static void initialize() {
+        /*
+        //Body.getBodyBuffer().get(0).matrixMaintainCheck();
+        lastHcnGenerator = new HcnGenerator(TransitionNode.getLastTransition().getSmallestActiveBody());
+        TransitionNode.getLastTransition().generateBodies(lastHcnGenerator.factor.multiply(new ScientificNumber(2, 0)));
+        //TransitionNode.getLastTransition().generateBodies(lastHcnGenerator.factor.multiply(new ScientificNumber(2, 0)));
+        TransitionNode.getLastTransition().removePolledBody();
 
-        Body bodyToPrepare = Body.getSmallestBufferBody();
-        lastHcnGenerator = new HcnGenerator(bodyToPrepare);
-        bodyToPrepare.matrixMaintainCheck();
-        ScientificNumber factorLimit = new ScientificNumber(6, 0);
-        TransitionNode.getLastTransition().generateBodies(factorLimit);
-        Body.setSmallestBufferBody(bodyToPrepare.getLargerBody());
-        //TODO i think comment line below and remove from here
-        TransitionNode.matrixMaintainOnBufferBodies();
+         */
     }
 
     public static void createHcnGeneratorsForBufferBodyMode() {
-        //TODO i think uncomment line below for final place
-        //TransitionNode.matrixMaintainOnBufferBodies();
-        ScientificNumber factorLimit = lastHcnGenerator.getFactor().multiply(new ScientificNumber(2, 0));
-        log.info("createHcnGeneratorsForBufferBodyMode - factorLimit: {}", factorLimit);
-        TransitionNode.getLastTransition().generateBodies(factorLimit);
-        /*
-        Body bodyToPrepare = Body.getSmallestBufferBody();
-        lastHcnGenerator = new HcnGenerator(bodyToPrepare);
-        Body.shiftNextHcnGeneratorBody();
 
-         */
-        //bodyToPrepare.deletePolledBody();
+        //Body.getBodyBuffer().get(0).matrixMaintainCheck();
+        lastHcnGenerator = new HcnGenerator(TransitionNode.getLastTransition().getSmallestActiveBody());
+        //log.debug("lastHcnGenerator: {}", lastHcnGenerator);
+        TransitionNode.pollNextBody();
     }
 
     public static void createHcnGenerators(RecorderBody recorderBody) {
         //log.debug("createHcnGenerators trigger: {} ----------------------", recorderBody.getHcnGenerator());
         while (lastHcnGenerator.getFactor().isSmallerThan(recorderBody.getHcnGenerator().getFactor().multiply(new ScientificNumber(2, 0)))) {
-            Body bodyToPrepare = Body.getSmallestBufferBody();
-            lastHcnGenerator = new HcnGenerator(bodyToPrepare);
+            //Body bodyToPrepare = Body.getSmallestBufferBody();
+            //lastHcnGenerator = new HcnGenerator(bodyToPrepare);
             RecorderBody.placeHunter(lastHcnGenerator);
-            Body.shiftNextHcnGeneratorBody();
+            //Body.shiftNextHcnGeneratorBody();
             //bodyToPrepare.deletePolledBody();
             //log.debug("  new HcnGenerator created: {}", lastHcnGenerator);
         }
@@ -90,14 +82,12 @@ public class HcnGenerator implements Comparable<HcnGenerator> {
         ArrayList<Integer> tail = new ArrayList<>();
         ArrayList<Integer> head = new ArrayList<>();
         int lastPower = 0;
-
         while (currentBody.getBodyNode().getParentNode() instanceof TransitionNode transitionNode) {
             tail.add(currentBody.getBodyNode().getBodyNodeId() - 1);
             currentBody = currentBody.getParent();
             lastPower = transitionNode.getTransitionFrom();
         }
-
-        if (tail.get(tail.size() - 1) == currentBody.getBodyNode().getParentNode().getIndexes().get(0).getIndex()) {
+        if (tail.get(tail.size() - 1) == currentBody.getBodyNode().getParentNode().firstPrime.getIndex()) {
             lastPower--;
             tail.remove(tail.size() - 1);
         }
@@ -109,7 +99,7 @@ public class HcnGenerator implements Comparable<HcnGenerator> {
                 break;
             } else {
                 if (currentApiPower > lastPower) {
-                    tail.add(currentBody.getBodyNode().getParentNode().getIndexes().get(0).getIndex());
+                    tail.add(currentBody.getBodyNode().getParentNode().firstPrime.getIndex());
                     lastPower = currentApiPower;
                 }
             }

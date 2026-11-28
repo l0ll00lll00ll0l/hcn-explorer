@@ -5,8 +5,6 @@ import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import lombok.extern.slf4j.Slf4j;
 
-import java.util.TreeSet;
-
 @Getter
 @Setter
 @SuperBuilder
@@ -15,105 +13,63 @@ public class TransitionNode extends MatrixNode{
 
     public static TransitionNode lastTransition;
     public static TransitionNode getLastTransition() {return lastTransition;}
-    public static void reset() { lastTransition = null; }
-    private static Body matrixMaintainLimitBody;
-    public static Body getMatrixMaintainLimitBody() {return matrixMaintainLimitBody;}
+    public static void reset() { lastTransition = null;    }
 
     public static TransitionNode initialize() {
 
-        Body b1 = ApiNode.getLastApiNode().bodyList.getSmallestBody();
-        lastTransition = TransitionNode.builder().transitionFrom(2).transitionTo(1).build();
-        lastTransition.indexes.add(Prime.getFirstPrime().getNextPrime());
-        BodyNode t1 = BodyNode.builder().parentNode(lastTransition).bodyNodeId(1)
+        Body b1 = ApiNode.getLastApiNode().getLimitBody();
+        lastTransition = TransitionNode.builder().transitionFrom(2).transitionTo(1).factorLimit(new ScientificNumber(4, 0)).build();
+        lastTransition.firstPrime = Prime.getFirstPrime().getNextPrime();
+        lastTransition.lastPrime = Prime.getFirstPrime().getNextPrime();
+        lastTransition.smallestActiveBodyNode = BodyNode.builder().parentNode(lastTransition).bodyNodeId(1).smallerBodyNode(null).activeOffspringCounter(1)
                 .value(new ScientificNumber(3, 0))
-                .factor(new ScientificNumber(2, 0)).lastParentProvider(b1).build();
-        lastTransition.smallestActiveBodyNode = t1;
-        lastTransition.largestActiveBodyNode = t1;
-        lastTransition.nextBodyNode = BodyNode.builder()
+                .factor(new ScientificNumber(2, 0)).build();
+        lastTransition.largestActiveBodyNode = lastTransition.smallestActiveBodyNode;
+        lastTransition.nextBodyNode = BodyNode.builder().smallerBodyNode(lastTransition.smallestActiveBodyNode).lastCreatedBody(null).largerBodyNode(null)
                 .parentNode(lastTransition).bodyNodeId(2).value(new ScientificNumber(9, 0))
-                .factor(new ScientificNumber(3, 0)).lastParentProvider(null).build();
-        lastTransition.factorLimit = new ScientificNumber(3,0);
+                .factor(new ScientificNumber(3, 0)).build();
+        lastTransition.smallestActiveBodyNode.setLargerBodyNode(lastTransition.nextBodyNode);
 
         ApiNode.getLastApiNode().setNextMatrixNode(lastTransition);
         lastTransition.setPrevMatrixNode(ApiNode.getLastApiNode());
 
-        Body b11 = Body.builder().bodyNode(t1).parent(b1).smallerBody(null).largerBody(null)
+        lastTransition.limitBody = Body.builder().bodyNode(lastTransition.smallestActiveBodyNode).parent(b1).smallerBody(null).largerBody(null)
                 .value(new ScientificNumber(6, 0)).factor(new ScientificNumber(4, 0)).build();
-        lastTransition.setBodyList(BodyList.builder().smallestBody(b11).largestBody(b11).size(1).build());
-        matrixMaintainLimitBody = b11;
+        lastTransition.smallestActiveBodyNode.setLastCreatedBody(lastTransition.limitBody);
+        lastTransition.smallestActiveBody = lastTransition.limitBody;
+        lastTransition.smallestActiveBody.setOffspringState(OffspringState.SUPERIOR_OFFSPRING);
+        b1.getActtiveOffsprings().add(lastTransition.limitBody);
+        b1.getOffsprings().add(lastTransition.limitBody);
+
         return lastTransition;
     }
 
     private final int transitionFrom;
     private final int transitionTo;
+    private Prime lastPrime;
 
-    public static void matrixMaintainOnBufferBodies() {
-        while (matrixMaintainLimitBody.getLargerBody() != null) {
-            matrixMaintainLimitBody = matrixMaintainLimitBody.getLargerBody();
-            matrixMaintainLimitBody.matrixMaintainCheck();
-        }
+    public static void pollNextBody() {
+        ScientificNumber matrixExtensionLimit = lastTransition.getSmallestActiveBody().getFactor().multiply(new ScientificNumber(2, 0));
+        //log.debug("matrixExtensionLimit: {}", matrixExtensionLimit);
+        lastTransition.extendMatrix(matrixExtensionLimit);
+        //log.debug("bodyGenerationLimit: {}", bodyGenerationLimit);
+        //lastTransition.generateBodies(bodyGenerationLimit);
+        lastTransition.getSmallestActiveBody().delete();
+        //lastTransition.generateBodies();
     }
 
     @Override
-    protected BodyNode provideNextBodyNode() {
-        return BodyNode.builder().parentNode(this).bodyNodeId(largestActiveBodyNode.getBodyNodeId() + 1)
-                .value(largestActiveBodyNode.getValue().multiply(indexes.get(indexes.size() - 1).getValue()))
+    protected void provideNextBodyNode() {
+        largestActiveBodyNode = nextBodyNode;
+        nextBodyNode = BodyNode.builder().parentNode(this).bodyNodeId(largestActiveBodyNode.getBodyNodeId() + 1).smallerBodyNode(largestActiveBodyNode)
+                .value(largestActiveBodyNode.getValue().multiply(lastPrime.getValueMultiplier())).smallerBodyNode(largestActiveBodyNode)
                 .factor(largestActiveBodyNode.getFactor().multiply(new ScientificNumber((double) (transitionFrom + 1) / (transitionTo + 1), 0)))
                 .build();
+        largestActiveBodyNode.setLargerBodyNode(nextBodyNode);
+        //log.debug(" provideNextBodyNode: {} v: {} f: {}", nextBodyNode, nextBodyNode.getValue(), nextBodyNode.getFactor());
+
     }
 
-    public Prime getLastPrime() {
-        if (indexes.isEmpty()) {
-            return prevMatrixNode.getIndexes().get(prevMatrixNode.getIndexes().size() - 1);
-        } else {
-            return indexes.get(indexes.size() - 1);
-        }
-    }
-
-    @Override
-    public void generateBodies(ScientificNumber factorLimit) {
-
-        nextBodyNodeActivationCheck(factorLimit);
-
-        TreeSet<Body> generatedBodies = new TreeSet<>();
-        BodyNode bodyProvider = smallestActiveBodyNode;
-        while (bodyProvider != null) {
-            generatedBodies.addAll(bodyProvider.generateBodies(factorLimit));
-            bodyProvider = bodyProvider.getLargerBodyNode();
-        }
-
-        log.info("Generated {} bodies", generatedBodies);
-        log.info("getLargestBody {}", bodyList.getLargestBody());
-
-        ScientificNumber oldFactorLimit = bodyList.getLargestBody().getFactor();
-        for (Body generatedBody : generatedBodies) {
-            if (generatedBody.getFactor().isBiggerThan(oldFactorLimit)) {
-                oldFactorLimit = generatedBody.getFactor();
-                bodyList.getLargestBody().setLargerBody(generatedBody);
-                generatedBody.setSmallerBody(bodyList.getLargestBody());
-                bodyList.setLargestBody(generatedBody);
-            }
-        }
-    }
-
-    private void nextBodyNodeActivationCheck(ScientificNumber factorLimit) {
-        if (nextBodyNode.getLastParentProvider() == null) {
-            if (prevMatrixNode instanceof ApiNode) {
-                Body parentCandidate = prevMatrixNode.bodyList.getSmallestBody();
-                while (parentCandidate != null && parentCandidate.getBodyNode().getBodyNodeId() < transitionFrom) {
-                    parentCandidate = parentCandidate.getLargerBody();
-                }
-                nextBodyNode.setLastParentProvider(parentCandidate);
-            }
-        }
-
-        ScientificNumber smallestFactor = nextBodyNode.getLastParentProvider().getFactor().multiply(nextBodyNode.getFactor());
-        if (smallestFactor.isNotBiggerThan(factorLimit)) {
-            log.debug("YES smallestFactor: {}, factorLimit: {}", smallestFactor, factorLimit);
-        } else {
-            log.debug("NO smallestFactor: {}, factorLimit: {}", smallestFactor, factorLimit);
-        }
-    }
 
     /*
     private Prime releaseFirstIndex() {
@@ -155,12 +111,12 @@ public class TransitionNode extends MatrixNode{
         return "TransitionNode{" +
                 "transitionFrom=" + transitionFrom +
                 ", transitionTo=" + transitionTo +
-                ", indexes=" + indexes +
+                ", indexes=" + firstPrime.getIndex() + "-" + lastPrime.getIndex() +
                 '}';
     }
 
     public ScientificNumber recalculateAfterFirstIndexSteal() {
-        ScientificNumber valueExcluded = new ScientificNumber(Math.pow(indexes.get(0).getIntValue(), transitionFrom), 0);
+        ScientificNumber valueExcluded = new ScientificNumber(Math.pow(firstPrime.getIntValue(), transitionFrom), 0);
         ScientificNumber factorExcluded = new ScientificNumber(transitionFrom + 1, 0);
 
         BodyNode activeTransition = smallestActiveBodyNode;
@@ -171,4 +127,69 @@ public class TransitionNode extends MatrixNode{
         }
         return factorExcluded;
     }
+
+    public BodyNode releaseSmallestActiveBodyNodeForApiNodeCreation() {
+        BodyNode releasedNode = smallestActiveBodyNode;
+
+
+        if (largestActiveBodyNode.equals(smallestActiveBodyNode)) {
+            createNextBodyNode();
+            smallestActiveBodyNode = smallestActiveBodyNode.getLargerBodyNode();
+            recalculateBodyNodeValueAndFactor();
+            //log.debug("removing {}, transition nodes recalculated", releasedNode);
+            firstPrime = firstPrime.getNextPrime();
+            //log.info("transitionNode bode transformation ended");
+        } else {
+            //TODO IMPLEMENT
+            log.error("NOT IMPLEMENTED YET");
+        }
+
+        return releasedNode;
+    }
+
+    private void recalculateBodyNodeValueAndFactor() {
+        ScientificNumber valueExcluded = new ScientificNumber(Math.pow(firstPrime.getIntValue(), transitionFrom), 0);
+        ScientificNumber factorExcluded = new ScientificNumber(transitionFrom + 1, 0);
+        BodyNode bodyNodeToRecalculateValues = smallestActiveBodyNode;
+        while (bodyNodeToRecalculateValues != null) {
+            //log.debug(" BEFORE releaseSmallestActiveBodyNodeForApiNodeCreation: {} v: {} f: {}", bodyNodeToRecalculateValues, bodyNodeToRecalculateValues.getValue(), bodyNodeToRecalculateValues.getFactor());
+            bodyNodeToRecalculateValues.setValue(bodyNodeToRecalculateValues.getValue().divide(valueExcluded));
+            bodyNodeToRecalculateValues.setFactor(bodyNodeToRecalculateValues.getFactor().divide(factorExcluded));
+            //log.debug(" AFTER releaseSmallestActiveBodyNodeForApiNodeCreation: {} v: {} f: {}", bodyNodeToRecalculateValues, bodyNodeToRecalculateValues.getValue(), bodyNodeToRecalculateValues.getFactor());
+            bodyNodeToRecalculateValues = bodyNodeToRecalculateValues.getLargerBodyNode();
+        }
+    }
+
+    @Override
+    protected void createNextBodyNode() {
+        if (nextMatrixNode == null) {
+            lastPrime = lastPrime.calculateNextPrimeIfNeeded();
+        } else {
+
+        }
+
+        //log.debug(" createNextBodyNode bodyNode {} activated", largestActiveBodyNode);
+
+        ScientificNumber valueMultiplier = new ScientificNumber(Math.pow(lastPrime.getIntValue(), transitionTo), 0);
+        ScientificNumber factorMultiplier = new ScientificNumber(transitionTo + 1, 0);
+
+        BodyNode bodyNodeToRecalculateValues = smallestActiveBodyNode;
+        while (bodyNodeToRecalculateValues != null) {
+            //log.debug(" BEFORE createNextBodyNode: {} v: {} f: {}", bodyNodeToRecalculateValues, bodyNodeToRecalculateValues.getValue(), bodyNodeToRecalculateValues.getFactor());
+            bodyNodeToRecalculateValues.setValue(bodyNodeToRecalculateValues.getValue().multiply(valueMultiplier));
+            bodyNodeToRecalculateValues.setFactor(bodyNodeToRecalculateValues.getFactor().multiply(factorMultiplier));
+            //log.debug(" AFTER createNextBodyNode: {} v: {} f: {}", bodyNodeToRecalculateValues, bodyNodeToRecalculateValues.getValue(), bodyNodeToRecalculateValues.getFactor());
+            bodyNodeToRecalculateValues = bodyNodeToRecalculateValues.getLargerBodyNode();
+        }
+
+        provideNextBodyNode();
+        factorLimit = factorLimit.multiply(factorMultiplier);
+        //log.debug(" createNextBodyNode nextBodyNode {} determined", nextBodyNode);
+    }
+
+    @Override
+    protected boolean isParentBodyNodeIsSuitableForNextBodyNode(Body parentCandidate) {
+        return !(prevMatrixNode instanceof ApiNode) || parentCandidate.getBodyNode().getBodyNodeId() >= transitionFrom;
+    }
+
 }

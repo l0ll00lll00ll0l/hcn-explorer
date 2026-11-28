@@ -6,11 +6,7 @@ import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
-import java.util.TreeSet;
 
 @Getter
 @Setter
@@ -18,40 +14,54 @@ import java.util.TreeSet;
 @Slf4j
 public class BodyNode {
 
-    private final MatrixNode parentNode;
+    private MatrixNode parentNode;
     private int bodyNodeId;
     private BodyNode smallerBodyNode;
     private BodyNode largerBodyNode;
     private ScientificNumber value;
     private ScientificNumber factor;
-    private Body lastParentProvider;
+    @Builder.Default
+    private int activeOffspringCounter = 0;
+    private Body lastCreatedBody;
     @Builder.Default
     private Integer tempId = null;
 
     @Override
     public String toString() {
-        if (parentNode instanceof ApiNode) {return "p" + parentNode.indexes.get(0).getIndex() + "^" + bodyNodeId;}
+        if (parentNode instanceof ApiNode) {return "p" + parentNode.getFirstPrime().getIndex() + "^" + bodyNodeId;}
         else {return "t" + bodyNodeId;}
     }
 
     public List<Body> generateBodies(ScientificNumber factorLimit) {
-        
+
+        //log.debug(" BodyNode - generateBodies factorLimit: {} - factor: {}", factorLimit, factor);
         List<Body> factorLimitBodies = new ArrayList<>();
-        log.info("generateBodies: factorLimit = {}, factor: {}", factorLimit, factor);
         ScientificNumber parentFactorLimit = factorLimit.divide(factor);
-        log.info("generateBodies: parentFactorLimit = {}", parentFactorLimit);
-        while (lastParentProvider.getLargerBody() != null && lastParentProvider.getLargerBody().getFactor().isNotBiggerThan(parentFactorLimit)) {
-            lastParentProvider = lastParentProvider.getLargerBody();
-            factorLimitBodies.add(createBody());
+        //log.info(" generateBodies: parentFactorLimit = {}", parentFactorLimit);
+        //log.info(" generateBodies: lastParentProvider.getLargerBody() = {}", lastCreatedBody.getParent().getLargerBody());
+        //log.debug(" getFactor {}", lastCreatedBody.getParent().getLargerBody().getFactor());
+        while (lastCreatedBody.getParent().getLargerBody() != null && lastCreatedBody.getParent().getLargerBody().getFactor().isNotBiggerThan(parentFactorLimit)) {
+            factorLimitBodies.add(createBody(lastCreatedBody.getParent().getLargerBody()));
+            //log.info(" createBody {}", lastCreatedBody);
         }
         return factorLimitBodies;
     }
 
-    private Body createBody() {
-        Body newBody = Body.builder().bodyNode(this).parent(lastParentProvider)
-                .value(this.getValue().multiply(lastParentProvider.getValue()))
-                .factor(this.getFactor().multiply(lastParentProvider.getFactor())).build();
-        lastParentProvider.getOffsprings().add(newBody);
-        return newBody;
+    public Body createBody(Body parent) {
+        lastCreatedBody = Body.builder().bodyNode(this).parent(parent)
+                .value(this.getValue().multiply(parent.getValue()))
+                .factor(this.getFactor().multiply(parent.getFactor())).build();
+        parent.getOffsprings().add(lastCreatedBody);
+        //log.debug(" - CREATED BODY - {}", lastCreatedBody);
+        return lastCreatedBody;
     }
+
+    public void increaseActiveOffspringCounter() {
+        activeOffspringCounter++;
+    }
+
+    public void decreaseActiveOffspringCounter() {
+        activeOffspringCounter--;
+    }
+
 }
