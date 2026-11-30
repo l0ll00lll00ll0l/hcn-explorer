@@ -126,7 +126,7 @@ public class Body implements Comparable<Body>{
         }
 
         if (bodyNode.getActiveOffspringCounter() == 0) {
-            log.debug("delete bodyNode {}", bodyNode);
+            //log.debug("delete bodyNode {}", bodyNode);
             if (bodyNode.getParentNode().getSmallestActiveBodyNode().equals(bodyNode)) {
                 bodyNode.getParentNode().setSmallestActiveBodyNode(bodyNode.getLargerBodyNode());
             }

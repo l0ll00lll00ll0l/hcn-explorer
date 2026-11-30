@@ -25,6 +25,8 @@ public class BodyNode {
     private Body lastCreatedBody;
     @Builder.Default
     private Integer tempId = null;
+    @Builder.Default
+    private boolean extendable = true;
 
     @Override
     public String toString() {
@@ -40,8 +42,12 @@ public class BodyNode {
         //log.info(" generateBodies: parentFactorLimit = {}", parentFactorLimit);
         //log.info(" generateBodies: lastParentProvider.getLargerBody() = {}", lastCreatedBody.getParent().getLargerBody());
         //log.debug(" getFactor {}", lastCreatedBody.getParent().getLargerBody().getFactor());
-        while (lastCreatedBody.getParent().getLargerBody() != null && lastCreatedBody.getParent().getLargerBody().getFactor().isNotBiggerThan(parentFactorLimit)) {
-            factorLimitBodies.add(createBody(lastCreatedBody.getParent().getLargerBody()));
+        Body previousParentBody = lastCreatedBody.getParent();
+        while (previousParentBody.getLargerBody() != null && previousParentBody.getLargerBody().getFactor().isNotBiggerThan(parentFactorLimit)) {
+            //if (previousParentBody.getBodyNode().getBodyNodeId() >= smallestParentProvider.getBodyNodeId()) {
+                factorLimitBodies.add(createBody(lastCreatedBody.getParent().getLargerBody()));
+            //}
+            previousParentBody = previousParentBody.getLargerBody();
             //log.info(" createBody {}", lastCreatedBody);
         }
         return factorLimitBodies;

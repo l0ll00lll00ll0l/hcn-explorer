@@ -8,7 +8,7 @@
                 <div class="matrix-box-header" th:text="${node.firstPrime != null ? node.firstPrime.intValue : '?'}"></div>
                 <div class="matrix-box-content">
                     <div th:each="bn : ${bodyNodesPerNode[iter.index]}" class="transition-panel"
-                         th:style="'cursor:pointer;'"
+                         th:style="'cursor:pointer; background:' + ${bn.bg()}"
                          th:onclick="'openBodyNode(' + ${iter.index} + ',' + ${bn.bodyNodeId()} + ')'">
                         <span class="transition-id" th:text="${bn.bodyNodeId()}"></span>
                         <span th:text="'v=' + ${bn.value()} + ' f=' + ${bn.factor()}"></span>
@@ -23,7 +23,7 @@
                 <div class="matrix-box-header" th:text="${node.firstPrime != null ? node.firstPrime.intValue : '?'} + ' → ' + ${node.lastPrime != null ? node.lastPrime.intValue : '?'}"></div>
                 <div class="matrix-box-content">
                     <div th:each="bn : ${bodyNodesPerNode[iter.index]}" class="transition-panel"
-                         th:style="'cursor:pointer;'"
+                         th:style="'cursor:pointer; background:' + ${bn.bg()}"
                          th:onclick="'openBodyNode(' + ${iter.index} + ',' + ${bn.bodyNodeId()} + ')'">
                         <span class="transition-id" th:text="${bn.bodyNodeId()}"></span>
                         <span th:text="'v=' + ${bn.value()} + ' f=' + ${bn.factor()}"></span>

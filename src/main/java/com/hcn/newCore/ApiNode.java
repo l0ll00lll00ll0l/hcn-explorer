@@ -18,20 +18,12 @@ public class ApiNode extends MatrixNode {
     public static void initialize() {
         lastApiNode = ApiNode.builder().prevMatrixNode(null).factorLimit(new ScientificNumber(2, 0)).build();
         lastApiNode.firstPrime = Prime.getFirstPrime();
-        BodyNode pip01 = BodyNode.builder().parentNode(lastApiNode).bodyNodeId(1).smallerBodyNode(null).activeOffspringCounter(1)
-                .value(new ScientificNumber(2,0))
-                .factor(new ScientificNumber(2, 0)).build();
-        BodyNode pip02 = BodyNode.builder().parentNode(lastApiNode).bodyNodeId(2).lastCreatedBody(null).smallerBodyNode(pip01).largerBodyNode(null)
-                .value(new ScientificNumber(4,0))
-                .factor(new ScientificNumber(3, 0)).build();
-        pip01.setLargerBodyNode(pip02);
-        lastApiNode.smallestActiveBodyNode = pip01;
-        lastApiNode.largestActiveBodyNode = pip01;
-        lastApiNode.nextBodyNode = pip02;
-
-        lastApiNode.limitBody = Body.builder().bodyNode(pip01).parent(null).value(new ScientificNumber(2, 0))
-                .factor(new ScientificNumber(2, 0)).smallerBody(null).largerBody(null).build();
-        pip01.setLastCreatedBody(lastApiNode.limitBody);
+        lastApiNode.smallestActiveBodyNode = BodyNode.builder().parentNode(lastApiNode).bodyNodeId(1).smallerBodyNode(null).activeOffspringCounter(1).value(new ScientificNumber(2,0)).factor(new ScientificNumber(2, 0)).build();
+        lastApiNode.nextBodyNode = BodyNode.builder().parentNode(lastApiNode).bodyNodeId(2).lastCreatedBody(null).smallerBodyNode(lastApiNode.smallestActiveBodyNode ).largerBodyNode(null).value(new ScientificNumber(4,0)).factor(new ScientificNumber(3, 0)).build();
+        lastApiNode.smallestActiveBodyNode.setLargerBodyNode(lastApiNode.nextBodyNode);
+        lastApiNode.largestActiveBodyNode = lastApiNode.smallestActiveBodyNode ;
+        lastApiNode.limitBody = Body.builder().bodyNode(lastApiNode.smallestActiveBodyNode ).parent(null).value(new ScientificNumber(2, 0)).factor(new ScientificNumber(2, 0)).smallerBody(null).largerBody(null).build();
+        lastApiNode.smallestActiveBodyNode.setLastCreatedBody(lastApiNode.limitBody);
         lastApiNode.smallestActiveBody = lastApiNode.limitBody;
     }
 
@@ -84,6 +76,7 @@ public class ApiNode extends MatrixNode {
 
     @Override
     protected boolean isParentBodyNodeIsSuitableForNextBodyNode(Body parentCandidate) {
+        log.debug("parentCandidate: {} , nextBodyNode: {}", parentCandidate.getBodyNode().getBodyNodeId(), nextBodyNode.getBodyNodeId());
         return parentCandidate.getBodyNode().getBodyNodeId() >= nextBodyNode.getBodyNodeId();
     }
 
