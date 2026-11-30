@@ -27,6 +27,7 @@ public class BodyNode {
     private Integer tempId = null;
     @Builder.Default
     private boolean extendable = true;
+    private final List<Body> discardedOffsprings = new ArrayList<>();
 
     @Override
     public String toString() {
@@ -44,9 +45,11 @@ public class BodyNode {
         //log.debug(" getFactor {}", lastCreatedBody.getParent().getLargerBody().getFactor());
         Body previousParentBody = lastCreatedBody.getParent();
         while (previousParentBody.getLargerBody() != null && previousParentBody.getLargerBody().getFactor().isNotBiggerThan(parentFactorLimit)) {
-            //if (previousParentBody.getBodyNode().getBodyNodeId() >= smallestParentProvider.getBodyNodeId()) {
-                factorLimitBodies.add(createBody(lastCreatedBody.getParent().getLargerBody()));
-            //}
+            if (parentNode.isBodySuitableForBodyNode(previousParentBody.getLargerBody(), this)) {
+                factorLimitBodies.add(createBody(previousParentBody.getLargerBody()));
+            }
+                //log.debug("NOT Suitable {} {}", parentNode, this);
+           // }
             previousParentBody = previousParentBody.getLargerBody();
             //log.info(" createBody {}", lastCreatedBody);
         }

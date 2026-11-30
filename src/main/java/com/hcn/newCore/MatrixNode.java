@@ -36,50 +36,59 @@ public abstract class MatrixNode {
     }
 
     protected abstract void provideNextBodyNode();
-    protected abstract void createNextBodyNode();
+    protected abstract boolean createNextBodyNode();
     public void generateBodies() {
 
+        //log.debug("Generating bodies {}, factorLimit: {}", this, factorLimit);
+
+        boolean nextMatrixNodeCreated = false;
         generatedBodies.clear();
-        //log.debug(" generateBodies limitBody {}", limitBody);
         if (isNextBodyNodeReadyToJoin()) {
-            //log.debug("  nextBodyNodeActivationCheck SHOULD join, getLastCreatedBody: {} larger than factorLimit: {}", nextBodyNode.getLastCreatedBody(), factorLimit);
             nextBodyNode.createBody(joiningParent);
             generatedBodies.add(nextBodyNode.getLastCreatedBody());
-            createNextBodyNode();
-
+            //log.debug("  nextBodyNodeActivationCheck SHOULD join, getLastCreatedBody: {} larger than factorLimit: {}, generatedBodies: {}", nextBodyNode.getLastCreatedBody(), factorLimit, generatedBodies);
+            //log.debug(" @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@");
+            nextMatrixNodeCreated = createNextBodyNode();
+            //log.debug(" #########################################################################################");
+            //log.debug(" generatedBodies {}", generatedBodies);
         }
 
-            BodyNode bodyProvider = smallestActiveBodyNode;
+        BodyNode bodyProvider = smallestActiveBodyNode;
             //log.info(" limitBody {}", limitBody);
-            while (bodyProvider != nextBodyNode) {
-                //log.info(" bodyProvider {}", bodyProvider);
-                if (bodyProvider.isExtendable()){
-                    generatedBodies.addAll(bodyProvider.generateBodies(factorLimit));
-                }
-                bodyProvider = bodyProvider.getLargerBodyNode();
+        while (bodyProvider != nextBodyNode) {
+            //log.debug(" bodyProvider {}", bodyProvider);
+            if (bodyProvider.isExtendable()){
+                generatedBodies.addAll(bodyProvider.generateBodies(factorLimit));
             }
+            bodyProvider = bodyProvider.getLargerBodyNode();
+        }
 
-            //log.info("Generated {} bodies", generatedBodies);
+        //log.debug("Generated {} bodies", generatedBodies);
             //log.info("getLargestBody {}", limitBody);
 
-            ScientificNumber oldFactorLimit = limitBody.getFactor();
-            for (Body generatedBody : generatedBodies) {
-                if (generatedBody.getFactor().isBiggerThan(limitBody.getFactor())) {
-                    limitBody.setLargerBody(generatedBody);
-                    generatedBody.setSmallerBody(limitBody);
-                    generatedBody.setOffspringState(OffspringState.SUPERIOR_OFFSPRING);
-                    generatedBody.getParent().getActtiveOffsprings().add(generatedBody);
-                    generatedBody.getBodyNode().increaseActiveOffspringCounter();
+        for (Body generatedBody : generatedBodies) {
+            if (generatedBody.getFactor().isBiggerThan(limitBody.getFactor())) {
+                limitBody.setLargerBody(generatedBody);
+                generatedBody.setSmallerBody(limitBody);
+                generatedBody.setOffspringState(OffspringState.SUPERIOR_OFFSPRING);
+                generatedBody.getParent().getActtiveOffsprings().add(generatedBody);
+                generatedBody.getBodyNode().increaseActiveOffspringCounter();
                     //log.debug("counter for {} - {}", generatedBody.getBodyNode(), generatedBody.getBodyNode().getActiveOffspringCounter());
-                    limitBody = generatedBody;
-                } else {
-                    generatedBody.setOffspringState(OffspringState.DEADEND_OFFSPRING);
-                    if (limitBody.getBodyNode().getBodyNodeId() > generatedBody.getBodyNode().getBodyNodeId()) {
+                limitBody = generatedBody;
+            } else {
+                generatedBody.setOffspringState(OffspringState.DEADEND_OFFSPRING);
+                generatedBody.getBodyNode().getDiscardedOffsprings().add(generatedBody);
+                if (limitBody.getBodyNode().getBodyNodeId() > generatedBody.getBodyNode().getBodyNodeId()) {
                         //log.debug("smallestActiveBodyNode shift:{} ended: {}", limitBody, generatedBody);
-                        generatedBody.getBodyNode().setExtendable(false);
-                    }
+                    generatedBody.getBodyNode().setExtendable(false);
                 }
             }
+        }
+
+        if (nextMatrixNodeCreated) {
+            //log.debug("HERE");
+            nextMatrixNode.extendMatrix(nextMatrixNode.nextMatrixNode.factorLimit.divide(nextMatrixNode.nextMatrixNode.getSmallestActiveBodyNode().getFactor()));
+        }
     }
 
     public void generateBodiesForFirstMatrixNode() {
@@ -128,23 +137,26 @@ public abstract class MatrixNode {
         if (prevMatrixNode != null) {
 
             ScientificNumber extensionLimit = matrixExtensionLimit.divide(getSmallestExtendableBodyNode().getFactor());
-            ScientificNumber currentLimit = prevMatrixNode.limitBody.getFactor();
-            //log.info(" extensionLimit {} currentLimit: {}", extensionLimit, currentLimit);
+            //log.debug(" extensionLimit {} at: {}", extensionLimit, this);
 
             if (extensionLimit.isBiggerThan(prevMatrixNode.limitBody.getFactor())) {
-                //log.info("prevMatrixNode.limitBody.getFactor()) PRE {}", prevMatrixNode.limitBody.getFactor());
+                //log.debug("prevMatrixNode.limitBody.getFactor()) PRE {}", prevMatrixNode.limitBody.getFactor());
                 prevMatrixNode.extendMatrix(extensionLimit);
             }
 
             generateBodies();
-            //extensionLimit = matrixExtensionLimit.divide(smallestActiveBodyNode.getFactor());
-            //generateBodies();
-            //log.info("EextensionLimit: {}", extensionLimit);
 
         }  else {
-            //log.info("Creating new BodyNodes until matrixExtensionLimit: {}, largestActiveBodyNode.getFactor(): {}", matrixExtensionLimit, largestActiveBodyNode.getFactor());
-            while (largestActiveBodyNode.getFactor().isSmallerThan(matrixExtensionLimit)) {createNextBodyNode();}
+            //log.debug("Creating new BodyNodes until matrixExtensionLimit: {}, largestActiveBodyNode.getFactor(): {}", matrixExtensionLimit, largestActiveBodyNode.getFactor());
+            boolean newApiNodeCreated = false;
+            while (largestActiveBodyNode.getFactor().isSmallerThan(matrixExtensionLimit)) {
+                newApiNodeCreated = createNextBodyNode();
+            }
+
             generateBodiesForFirstMatrixNode();
+            if (newApiNodeCreated) {
+                nextMatrixNode.extendMatrix(nextMatrixNode.nextMatrixNode.factorLimit.divide(nextMatrixNode.nextMatrixNode.getSmallestActiveBodyNode().getFactor()));
+            }
         }
         //log.debug("limitBody: {}, factorLimit: {}", limitBody, factorLimit);
     }
@@ -156,4 +168,6 @@ public abstract class MatrixNode {
         }
         return walker;
     }
+
+    public abstract boolean isBodySuitableForBodyNode(Body previousParentBody, BodyNode bodyNode);
 }

@@ -11,6 +11,18 @@
                 <tr><td>Factor</td><td th:text="${selectedBodyNode.factor}"></td></tr>
             </tbody>
         </table>
+        <div style="margin-bottom:4px;">Discarded Offsprings</div>
+        <table class="level-table">
+            <thead><tr><th>#</th><th>Body</th><th>Value</th><th>Factor</th></tr></thead>
+            <tbody>
+                <tr th:each="body, bIter : ${selectedBodyNode.discardedOffsprings}">
+                    <td th:text="${bIter.index}"></td>
+                    <td th:text="${@newCoreController.guiString(body)}"></td>
+                    <td th:text="${body.value}"></td>
+                    <td th:text="${body.factor}"></td>
+                </tr>
+            </tbody>
+        </table>
     </div>
 </div>
 </body>

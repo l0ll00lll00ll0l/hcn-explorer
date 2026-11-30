@@ -42,13 +42,13 @@ public class TransitionNode extends MatrixNode{
 
     public static void pollNextBody() {
         ScientificNumber matrixExtensionLimit = lastTransition.getSmallestActiveBody().getFactor().multiply(new ScientificNumber(2, 0));
-        log.debug(" --------------------------------- {} ---------------------------------", matrixExtensionLimit);
+        //log.debug(" --------------------------------- {} ---------------------------------", matrixExtensionLimit);
         //log.debug("matrixExtensionLimit: {}", matrixExtensionLimit);
         lastTransition.extendMatrix(matrixExtensionLimit);
-        log.debug(" --------------------------------- extend done ---------------------------------");
+        //log.debug(" --------------------------------- extend done ---------------------------------");
         //lastTransition.generateBodies(bodyGenerationLimit);
         lastTransition.getSmallestActiveBody().delete();
-        log.debug(" --------------------------------- delete done ---------------------------------");
+        //log.debug(" --------------------------------- delete done ---------------------------------");
         //lastTransition.generateBodies();
     }
 
@@ -125,14 +125,13 @@ public class TransitionNode extends MatrixNode{
     public BodyNode releaseSmallestActiveBodyNodeForApiNodeCreation() {
         BodyNode releasedNode = smallestActiveBodyNode;
 
-
         if (largestActiveBodyNode.equals(smallestActiveBodyNode)) {
             createNextBodyNode();
             smallestActiveBodyNode = smallestActiveBodyNode.getLargerBodyNode();
             recalculateBodyNodeValueAndFactor();
             //log.debug("removing {}, transition nodes recalculated", releasedNode);
             firstPrime = firstPrime.getNextPrime();
-            //log.info("transitionNode bode transformation ended");
+            //log.debug("transitionNode bode transformation ended");
         } else {
             //TODO IMPLEMENT
             log.error("NOT IMPLEMENTED YET");
@@ -155,7 +154,7 @@ public class TransitionNode extends MatrixNode{
     }
 
     @Override
-    protected void createNextBodyNode() {
+    protected boolean createNextBodyNode() {
         if (nextMatrixNode == null) {
             lastPrime = lastPrime.calculateNextPrimeIfNeeded();
         } else {
@@ -179,11 +178,18 @@ public class TransitionNode extends MatrixNode{
         provideNextBodyNode();
         factorLimit = factorLimit.multiply(factorMultiplier);
         //log.debug(" createNextBodyNode nextBodyNode {} determined", nextBodyNode);
+        return false;
     }
 
     @Override
     protected boolean isParentBodyNodeIsSuitableForNextBodyNode(Body parentCandidate) {
         return !(prevMatrixNode instanceof ApiNode) || parentCandidate.getBodyNode().getBodyNodeId() >= transitionFrom;
+    }
+
+    @Override
+    public boolean isBodySuitableForBodyNode(Body previousParentBody, BodyNode bodyNode) {
+        log.debug("previousParentBody: {}, bodyNode: {}",previousParentBody, bodyNode);
+        return true;
     }
 
 }

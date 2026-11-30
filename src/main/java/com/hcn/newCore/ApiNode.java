@@ -45,44 +45,38 @@ public class ApiNode extends MatrixNode {
     }
 
     @Override
-    public void createNextBodyNode() {
+    public boolean createNextBodyNode() {
 
         largestActiveBodyNode = nextBodyNode;
-        if (prevMatrixNode == null) {
-/*
-            limitBody.setLargerBody(Body.builder().bodyNode(nextBodyNode).parent(null).value(nextBodyNode.getValue())
-                    .factor(nextBodyNode.getFactor()).smallerBody(limitBody).largerBody(null).build());
-            limitBody = limitBody.getLargerBody();
-            //log.debug("limitBody updated: {}", limitBody);
-
-
- */
-
-        } else {
-            //TODO newBodyNodeShould align factorlimit
-        }
-
-        //log.debug(" createNextBodyNode bodyNode {} activated", largestActiveBodyNode);
         provideNextBodyNode();
-
+        //log.debug(" createNextBodyNode bodyNode {} activated", largestActiveBodyNode);
         if (this.equals(lastApiNode)) {
             TransitionNode transitionNode = (TransitionNode) nextMatrixNode;
             if (largestActiveBodyNode.getBodyNodeId() > transitionNode.getTransitionFrom()) {
                 //log.debug("ApiNode.create() - creating new ApiNode");
                 ApiNode.builder().build().create();
+                return true;
             }
         }
+        return false;
     }
 
     @Override
     protected boolean isParentBodyNodeIsSuitableForNextBodyNode(Body parentCandidate) {
-        log.debug("parentCandidate: {} , nextBodyNode: {}", parentCandidate.getBodyNode().getBodyNodeId(), nextBodyNode.getBodyNodeId());
+        //log.debug("parentCandidate: {} , nextBodyNode: {}", parentCandidate.getBodyNode().getBodyNodeId(), nextBodyNode.getBodyNodeId());
         return parentCandidate.getBodyNode().getBodyNodeId() >= nextBodyNode.getBodyNodeId();
+    }
+
+    @Override
+    public boolean isBodySuitableForBodyNode(Body previousParentBody, BodyNode bodyNode) {
+        log.debug("previousParentBody: {}, bodyNode: {}",previousParentBody, bodyNode);
+        if (previousParentBody.getBodyNode().getBodyNodeId() < bodyNode.getBodyNodeId()) return false;
+        return true;
     }
 
 
     public void create() {
-        //log.info("API Node is creating");
+        //log.debug("API Node is creating");
         prevMatrixNode = lastApiNode;
         nextMatrixNode = lastApiNode.nextMatrixNode;
         TransitionNode transitionNode = (TransitionNode) nextMatrixNode;
@@ -103,11 +97,12 @@ public class ApiNode extends MatrixNode {
             //limitBody = smallestActiveBodyNode.getLastCreatedBody();
 
             //generateBodies();
-            //log.info("smallestActiveBodyNode moved {}", largestActiveBodyNode);
+            //log.debug("smallestActiveBodyNode moved {}", largestActiveBodyNode);
         }
 
+        transitionNode.setJoiningParent(null);
         updateBodyChainAtApiNodeCreation();
-        extendMatrix(transitionNode.factorLimit.divide(transitionNode.getSmallestActiveBodyNode().getFactor()));
+        //extendMatrix(transitionNode.factorLimit.divide(transitionNode.getSmallestActiveBodyNode().getFactor()));
         //extendMatrix(transitionNode.factorLimit);
     }
 
@@ -185,6 +180,6 @@ public class ApiNode extends MatrixNode {
         }
 
         factorLimit = limitBody.getFactor();
-        //log.debug("smallestActiveBody: {}", smallestActiveBody);
+        //log.debug("smallestActiveBody: {} ...............................................", smallestActiveBody);
     }
 }
