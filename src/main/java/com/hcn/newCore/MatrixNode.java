@@ -44,8 +44,7 @@ public abstract class MatrixNode {
         boolean nextMatrixNodeCreated = false;
         generatedBodies.clear();
         if (isNextBodyNodeReadyToJoin()) {
-            nextBodyNode.createBody(joiningParent);
-            generatedBodies.add(nextBodyNode.getLastCreatedBody());
+            generatedBodies.add(nextBodyNode.createBody(joiningParent));
             //log.debug("  nextBodyNodeActivationCheck SHOULD join, getLastCreatedBody: {} larger than factorLimit: {}, generatedBodies: {}", nextBodyNode.getLastCreatedBody(), factorLimit, generatedBodies);
             //log.debug(" @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@");
             nextMatrixNodeCreated = createNextBodyNode();
@@ -72,7 +71,8 @@ public abstract class MatrixNode {
                 generatedBody.setSmallerBody(limitBody);
                 generatedBody.setOffspringState(OffspringState.SUPERIOR_OFFSPRING);
                 generatedBody.getParent().getActtiveOffsprings().add(generatedBody);
-                generatedBody.getBodyNode().increaseActiveOffspringCounter();
+                generatedBody.getBodyNode().getLargestActiveBody().setNextActiveBody(generatedBody);
+                generatedBody.getBodyNode().setLargestActiveBody(generatedBody);
                     //log.debug("counter for {} - {}", generatedBody.getBodyNode(), generatedBody.getBodyNode().getActiveOffspringCounter());
                 limitBody = generatedBody;
             } else {
@@ -80,7 +80,7 @@ public abstract class MatrixNode {
                 generatedBody.getBodyNode().getDiscardedOffsprings().add(generatedBody);
                 if (limitBody.getBodyNode().getBodyNodeId() > generatedBody.getBodyNode().getBodyNodeId()) {
                         //log.debug("smallestActiveBodyNode shift:{} ended: {}", limitBody, generatedBody);
-                    generatedBody.getBodyNode().setExtendable(false);
+                    generatedBody.getBodyNode().beatenByLargerBodyNode();
                 }
             }
         }
@@ -94,11 +94,10 @@ public abstract class MatrixNode {
     public void generateBodiesForFirstMatrixNode() {
         while (limitBody.getFactor().isSmallerThan(factorLimit)) {
             BodyNode bodyProvider = limitBody.getBodyNode().getLargerBodyNode();
-            bodyProvider.setLastCreatedBody(Body.builder().bodyNode(bodyProvider).parent(null).value(bodyProvider.getValue())
+            limitBody.setLargerBody(Body.builder().bodyNode(bodyProvider).parent(null).value(bodyProvider.getValue())
                     .factor(bodyProvider.getFactor()).smallerBody(limitBody).largerBody(null).build());
-            limitBody.setLargerBody(bodyProvider.getLastCreatedBody());
             limitBody = limitBody.getLargerBody();
-            bodyProvider.increaseActiveOffspringCounter();
+            bodyProvider.setSmallestActiveBody(limitBody);
             //log.debug("limitBody updated: {}", limitBody);
         }
     }
@@ -151,6 +150,7 @@ public abstract class MatrixNode {
             boolean newApiNodeCreated = false;
             while (largestActiveBodyNode.getFactor().isSmallerThan(matrixExtensionLimit)) {
                 newApiNodeCreated = createNextBodyNode();
+                //nextMatrixNode.create
             }
 
             generateBodiesForFirstMatrixNode();

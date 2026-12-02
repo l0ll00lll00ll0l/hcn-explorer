@@ -20,14 +20,16 @@ public class TransitionNode extends MatrixNode{
         lastTransition = TransitionNode.builder().transitionFrom(2).transitionTo(1).factorLimit(new ScientificNumber(4, 0)).build();
         lastTransition.firstPrime = Prime.getFirstPrime().getNextPrime();
         lastTransition.lastPrime = Prime.getFirstPrime().getNextPrime();
-        lastTransition.smallestActiveBodyNode = BodyNode.builder().parentNode(lastTransition).bodyNodeId(1).smallerBodyNode(null).activeOffspringCounter(1).value(new ScientificNumber(3, 0)).factor(new ScientificNumber(2, 0)).build();
+        lastTransition.smallestActiveBodyNode = BodyNode.builder().parentNode(lastTransition).bodyNodeId(1).smallerBodyNode(null).value(new ScientificNumber(3, 0)).factor(new ScientificNumber(2, 0)).build();
         lastTransition.largestActiveBodyNode = lastTransition.smallestActiveBodyNode;
         lastTransition.nextBodyNode = BodyNode.builder().smallerBodyNode(lastTransition.smallestActiveBodyNode).largerBodyNode(null).parentNode(lastTransition).bodyNodeId(2).value(new ScientificNumber(9, 0)).factor(new ScientificNumber(3, 0)).build();
         lastTransition.smallestActiveBodyNode.setLargerBodyNode(lastTransition.nextBodyNode);
         ApiNode.getLastApiNode().setNextMatrixNode(lastTransition);
         lastTransition.setPrevMatrixNode(ApiNode.getLastApiNode());
         lastTransition.limitBody = Body.builder().bodyNode(lastTransition.smallestActiveBodyNode).parent(ApiNode.getLastApiNode().getLimitBody()).smallerBody(null).largerBody(null).value(new ScientificNumber(6, 0)).factor(new ScientificNumber(4, 0)).build();
-        lastTransition.smallestActiveBodyNode.setLastCreatedBody(lastTransition.limitBody);
+        lastTransition.smallestActiveBodyNode.setSmallestActiveParentNodeConnection(ParentNodeConnection.builder().localNode(lastTransition.smallestActiveBodyNode).parentBodyProvider(ApiNode.getLastApiNode().smallestActiveBodyNode).limitBody(lastTransition.limitBody).prevPnc(null).build());
+        lastTransition.smallestActiveBodyNode.setSmallestActiveBody(lastTransition.limitBody);
+        lastTransition.smallestActiveBodyNode.setLargestActiveBody(lastTransition.limitBody);
         lastTransition.smallestActiveBody = lastTransition.limitBody;
         lastTransition.smallestActiveBody.setOffspringState(OffspringState.SUPERIOR_OFFSPRING);
         ApiNode.getLastApiNode().getLimitBody().getActtiveOffsprings().add(lastTransition.limitBody);

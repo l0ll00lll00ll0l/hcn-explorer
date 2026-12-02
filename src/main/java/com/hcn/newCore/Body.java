@@ -12,11 +12,6 @@ import java.util.List;
 @Getter @Setter @Builder @Slf4j
 public class Body implements Comparable<Body>{
 
-    private static Body nextBody;
-    public static void reset() {nextBody = null;}
-    public static Body getNextBody() {return nextBody;}
-    public static void setNextBody(Body nextBody) {Body.nextBody = nextBody;}
-
     private BodyNode bodyNode;
     private ScientificNumber value;
     private ScientificNumber factor;
@@ -28,6 +23,8 @@ public class Body implements Comparable<Body>{
     private Integer tempId = null;
     private Body smallerBody;
     private Body largerBody;
+    @Builder.Default
+    private Body nextActiveBody = null;
     private DbBody dbBody;
 
     public DbBody getDbBody() {
@@ -104,7 +101,10 @@ public class Body implements Comparable<Body>{
                 //log.debug("getSmallestActiveBody body {}", this);
                 bodyNode.getParentNode().setSmallestActiveBody(bodyNode.getParentNode().getSmallestActiveBody().largerBody);
             }
-            bodyNode.decreaseActiveOffspringCounter();
+            if (bodyNode.getSmallestActiveBody() != null) {
+                bodyNode.setSmallestActiveBody(bodyNode.getSmallestActiveBody().nextActiveBody);
+            }
+
             if (parent != null) {
                 parent.acttiveOffsprings.remove(this);
                 if (parent.acttiveOffsprings.isEmpty()) {
@@ -125,7 +125,7 @@ public class Body implements Comparable<Body>{
              */
         }
 
-        if (bodyNode.getActiveOffspringCounter() == 0) {
+        if (bodyNode.getSmallestActiveBody() == null) {
             //log.debug("delete bodyNode {}", bodyNode);
             if (bodyNode.getParentNode().getSmallestActiveBodyNode().equals(bodyNode)) {
                 bodyNode.getParentNode().setSmallestActiveBodyNode(bodyNode.getLargerBodyNode());

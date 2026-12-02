@@ -12,7 +12,6 @@
                          th:onclick="'openBodyNode(' + ${iter.index} + ',' + ${bn.bodyNodeId()} + ')'">
                         <span class="transition-id" th:text="${bn.bodyNodeId()}"></span>
                         <span th:text="'v=' + ${bn.value()} + ' f=' + ${bn.factor()}"></span>
-                        <span th:text="${bn.lpp()}"></span>
                         <span th:text="${bn.activeOffspringCounter()}"></span>
                     </div>
                 </div>
@@ -27,7 +26,6 @@
                          th:onclick="'openBodyNode(' + ${iter.index} + ',' + ${bn.bodyNodeId()} + ')'">
                         <span class="transition-id" th:text="${bn.bodyNodeId()}"></span>
                         <span th:text="'v=' + ${bn.value()} + ' f=' + ${bn.factor()}"></span>
-                        <span th:text="${bn.lpp()}"></span>
                         <span th:text="${bn.activeOffspringCounter()}"></span>
                     </div>
                 </div>

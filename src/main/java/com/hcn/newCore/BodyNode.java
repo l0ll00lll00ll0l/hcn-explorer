@@ -21,13 +21,16 @@ public class BodyNode {
     private ScientificNumber value;
     private ScientificNumber factor;
     @Builder.Default
-    private int activeOffspringCounter = 0;
-    private Body lastCreatedBody;
-    @Builder.Default
     private Integer tempId = null;
     @Builder.Default
     private boolean extendable = true;
     private final List<Body> discardedOffsprings = new ArrayList<>();
+    @Builder.Default
+    private ParentNodeConnection smallestActiveParentNodeConnection = null;
+    @Builder.Default
+    private ParentNodeConnection largeestActiveParentNodeConnection = null;
+    private Body smallestActiveBody;
+    private Body largestActiveBody;
 
     @Override
     public String toString() {
@@ -43,6 +46,8 @@ public class BodyNode {
         //log.info(" generateBodies: parentFactorLimit = {}", parentFactorLimit);
         //log.info(" generateBodies: lastParentProvider.getLargerBody() = {}", lastCreatedBody.getParent().getLargerBody());
         //log.debug(" getFactor {}", lastCreatedBody.getParent().getLargerBody().getFactor());
+        return smallestActiveParentNodeConnection.generateBodiesForBodyNode(factorLimit);
+        /*
         Body previousParentBody = lastCreatedBody.getParent();
         while (previousParentBody.getLargerBody() != null && previousParentBody.getLargerBody().getFactor().isNotBiggerThan(parentFactorLimit)) {
             if (parentNode.isBodySuitableForBodyNode(previousParentBody.getLargerBody(), this)) {
@@ -54,10 +59,12 @@ public class BodyNode {
             //log.info(" createBody {}", lastCreatedBody);
         }
         return factorLimitBodies;
+
+         */
     }
 
     public Body createBody(Body parent) {
-        lastCreatedBody = Body.builder().bodyNode(this).parent(parent)
+        Body lastCreatedBody = Body.builder().bodyNode(this).parent(parent)
                 .value(this.getValue().multiply(parent.getValue()))
                 .factor(this.getFactor().multiply(parent.getFactor())).build();
         parent.getOffsprings().add(lastCreatedBody);
@@ -65,12 +72,17 @@ public class BodyNode {
         return lastCreatedBody;
     }
 
-    public void increaseActiveOffspringCounter() {
-        activeOffspringCounter++;
+    public void beatenByLargerBodyNode() {
+        extendable = smallestActiveParentNodeConnection.isExtendable();
     }
 
-    public void decreaseActiveOffspringCounter() {
-        activeOffspringCounter--;
+    public int getActiveOffspringCounter() {
+        Body walker = smallestActiveBody;
+        int counter = 0;
+        while (walker != null) {
+            counter++;
+            walker = walker.getNextActiveBody();
+        }
+        return counter;
     }
-
 }

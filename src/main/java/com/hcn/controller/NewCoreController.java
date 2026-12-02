@@ -166,7 +166,7 @@ public class NewCoreController {
                     BodyNode walker = node.getSmallestActiveBodyNode();
                     while (walker != null) {
                         String bg = !walker.isExtendable() ? "#d0d0d0" : walker == node.getNextBodyNode() ? "white" : "#90ee90";
-                        rows.add(0, new BodyNodeRow(walker.getBodyNodeId(), walker.getValue().toString(), walker.getFactor().toString(), lppOffspring(walker), walker.getActiveOffspringCounter(), bg));
+                        rows.add(0, new BodyNodeRow(walker.getBodyNodeId(), walker.getValue().toString(), walker.getFactor().toString(), walker.getActiveOffspringCounter(), bg));
                         walker = walker.getLargerBodyNode();
                     }
                     bodyNodesPerNode.add(rows);
@@ -621,7 +621,7 @@ public class NewCoreController {
     }
 
     public record OffspringCell(String label, String bg, String color) {}
-    public record BodyNodeRow(int bodyNodeId, String value, String factor, String lpp, int activeOffspringCounter, String bg) {}
+    public record BodyNodeRow(int bodyNodeId, String value, String factor, int activeOffspringCounter, String bg) {}
 
     public List<OffspringCell> activeOffspringCells(Body body) {
         List<OffspringCell> cells = new ArrayList<>();
@@ -657,12 +657,6 @@ public class NewCoreController {
         BodyNode walker = node.getSmallestActiveBodyNode();
         while (walker != null) { result.add(0, walker); walker = walker.getLargerBodyNode(); }
         return result;
-    }
-
-    public String lppOffspring(BodyNode bn) {
-        Body lpp = bn.getLastCreatedBody();
-        if (lpp == null) return "null";
-        return guiString(lpp);
     }
 
     public int totalActiveBodyCount(MatrixNode node) {
