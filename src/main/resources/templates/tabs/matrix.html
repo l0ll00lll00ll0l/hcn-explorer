@@ -8,10 +8,16 @@
                 <div class="matrix-box-header" th:text="${node.firstPrime != null ? node.firstPrime.intValue : '?'}"></div>
                 <div class="matrix-box-content">
                     <div th:each="bn : ${bodyNodesPerNode[iter.index]}" class="transition-panel"
-                         th:style="'cursor:pointer; background:' + ${bn.bg()}"
+                         th:style="'cursor:pointer; background:' + ${bn.bg()} + '; display:flex; align-items:center; gap:6px;'"
                          th:onclick="'openBodyNode(' + ${iter.index} + ',' + ${bn.bodyNodeId()} + ')'">
                         <span class="transition-id" th:text="${bn.bodyNodeId()}"></span>
                         <span th:text="'v=' + ${bn.value()} + ' f=' + ${bn.factor()}"></span>
+                        <div style="display:flex; flex-direction:column;">
+                            <div th:each="pnc : ${bn.pncs()}" class="transition-panel" style="margin:1px 0;">
+                                <span th:text="${pnc.parentBodyNodeId()}"></span>
+                                <span th:text="${pnc.limitBody()}"></span>
+                            </div>
+                        </div>
                         <span th:text="${bn.activeOffspringCounter()}"></span>
                     </div>
                 </div>
@@ -22,10 +28,16 @@
                 <div class="matrix-box-header" th:text="${node.firstPrime != null ? node.firstPrime.intValue : '?'} + ' → ' + ${node.lastPrime != null ? node.lastPrime.intValue : '?'}"></div>
                 <div class="matrix-box-content">
                     <div th:each="bn : ${bodyNodesPerNode[iter.index]}" class="transition-panel"
-                         th:style="'cursor:pointer; background:' + ${bn.bg()}"
+                         th:style="'cursor:pointer; background:' + ${bn.bg()} + '; display:flex; align-items:center; gap:6px;'"
                          th:onclick="'openBodyNode(' + ${iter.index} + ',' + ${bn.bodyNodeId()} + ')'">
                         <span class="transition-id" th:text="${bn.bodyNodeId()}"></span>
                         <span th:text="'v=' + ${bn.value()} + ' f=' + ${bn.factor()}"></span>
+                        <div style="display:flex; flex-direction:column;">
+                            <div th:each="pnc : ${bn.pncs()}" class="transition-panel" style="margin:1px 0;">
+                                <span th:text="${pnc.parentBodyNodeId()}"></span>
+                                <span th:text="${pnc.limitBody()}"></span>
+                            </div>
+                        </div>
                         <span th:text="${bn.activeOffspringCounter()}"></span>
                     </div>
                 </div>

@@ -22,13 +22,12 @@ public class BodyNode {
     private ScientificNumber factor;
     @Builder.Default
     private Integer tempId = null;
-    @Builder.Default
-    private boolean extendable = true;
     private final List<Body> discardedOffsprings = new ArrayList<>();
     @Builder.Default
     private ParentNodeConnection smallestActiveParentNodeConnection = null;
     @Builder.Default
     private ParentNodeConnection largeestActiveParentNodeConnection = null;
+    //TODO move these properties to PNC
     private Body smallestActiveBody;
     private Body largestActiveBody;
 
@@ -72,10 +71,6 @@ public class BodyNode {
         return lastCreatedBody;
     }
 
-    public void beatenByLargerBodyNode() {
-        extendable = smallestActiveParentNodeConnection.isExtendable();
-    }
-
     public int getActiveOffspringCounter() {
         Body walker = smallestActiveBody;
         int counter = 0;
@@ -84,5 +79,24 @@ public class BodyNode {
             walker = walker.getNextActiveBody();
         }
         return counter;
+    }
+
+    public boolean isExtendable() {
+        if (smallestActiveParentNodeConnection == null) {
+            return true;
+        }
+        if (!smallestActiveParentNodeConnection.isExtendable()) {
+            if (largeestActiveParentNodeConnection == null){
+                return true;
+            } else {
+                if (largeestActiveParentNodeConnection.getParentBodyProvider().getSmallestActiveBody() == null) {
+                    return false;
+                } else {
+                    return true;
+                }
+            }
+        } else {
+            return true;
+        }
     }
 }

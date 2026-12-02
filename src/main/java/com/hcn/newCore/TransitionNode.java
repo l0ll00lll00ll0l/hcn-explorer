@@ -28,6 +28,7 @@ public class TransitionNode extends MatrixNode{
         lastTransition.setPrevMatrixNode(ApiNode.getLastApiNode());
         lastTransition.limitBody = Body.builder().bodyNode(lastTransition.smallestActiveBodyNode).parent(ApiNode.getLastApiNode().getLimitBody()).smallerBody(null).largerBody(null).value(new ScientificNumber(6, 0)).factor(new ScientificNumber(4, 0)).build();
         lastTransition.smallestActiveBodyNode.setSmallestActiveParentNodeConnection(ParentNodeConnection.builder().localNode(lastTransition.smallestActiveBodyNode).parentBodyProvider(ApiNode.getLastApiNode().smallestActiveBodyNode).limitBody(lastTransition.limitBody).prevPnc(null).build());
+        lastTransition.smallestActiveBodyNode.setLargeestActiveParentNodeConnection(lastTransition.smallestActiveBodyNode.getSmallestActiveParentNodeConnection());
         lastTransition.smallestActiveBodyNode.setSmallestActiveBody(lastTransition.limitBody);
         lastTransition.smallestActiveBodyNode.setLargestActiveBody(lastTransition.limitBody);
         lastTransition.smallestActiveBody = lastTransition.limitBody;
@@ -156,7 +157,7 @@ public class TransitionNode extends MatrixNode{
     }
 
     @Override
-    protected boolean createNextBodyNode() {
+    protected void createNextBodyNode() {
         if (nextMatrixNode == null) {
             lastPrime = lastPrime.calculateNextPrimeIfNeeded();
         } else {
@@ -180,12 +181,11 @@ public class TransitionNode extends MatrixNode{
         provideNextBodyNode();
         factorLimit = factorLimit.multiply(factorMultiplier);
         //log.debug(" createNextBodyNode nextBodyNode {} determined", nextBodyNode);
-        return false;
     }
 
     @Override
-    protected boolean isParentBodyNodeIsSuitableForNextBodyNode(Body parentCandidate) {
-        return !(prevMatrixNode instanceof ApiNode) || parentCandidate.getBodyNode().getBodyNodeId() >= transitionFrom;
+    protected boolean isParentBodyNodeIsSuitableForNextBodyNode(BodyNode parentCandidate) {
+        return !(prevMatrixNode instanceof ApiNode) || parentCandidate.getBodyNodeId() >= transitionFrom;
     }
 
     @Override
