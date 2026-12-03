@@ -27,6 +27,8 @@ public class BodyNode {
     private ParentNodeConnection smallestActiveParentNodeConnection = null;
     @Builder.Default
     private ParentNodeConnection largeestActiveParentNodeConnection = null;
+    @Builder.Default
+    private ParentNodeConnection nextActiveParentNodeConnection = null;
     private Body smallestActiveBody;
     private Body largestActiveBody;
 
@@ -56,34 +58,28 @@ public class BodyNode {
     }
 
     public boolean isExtendable() {
-        log.debug("");
-        log.debug("isExtendable: {}", this);
-        if (smallestActiveParentNodeConnection == null) {
-            if (parentNode.nextBodyNode.equals(this)) {
-                log.debug("  isExtendable: smallestActiveParentNodeConnection is null, nextBodyNode TRUE");
-                return true;
-            } else {
-                log.debug("  isExtendable: smallestActiveParentNodeConnection is null, not nextBodyNode FALSE");
-                return false;
-            }
-        }
 
-        if (!smallestActiveParentNodeConnection.isExtendableRecursive()) {
-            if (largeestActiveParentNodeConnection == null){
-                log.debug("  isExtendable: largeestActiveParentNodeConnection is null, TRUE");
-                return true;
-            } else {
-                if (largeestActiveParentNodeConnection.getParentBodyProvider().getSmallestActiveBody() == null) {
-                    log.debug("  isExtendable: No active body, FALSE");
-                    return false;
-                } else {
-                    log.debug("  isExtendable: Yes active body, TRUE");
-                    return true;
-                }
-            }
-        } else {
-            log.debug("  isExtendable: None, TRUE");
+        if (parentNode.getPrevMatrixNode() == null) {
+            return false;
+        }
+        if (isNextPncAllowed()) {
             return true;
         }
+
+        ParentNodeConnection walker = largeestActiveParentNodeConnection;
+        while (walker != null) {
+            if (walker.isExtendable()) {
+                return true;
+            }
+            walker = walker.getPrevPnc();
+        }
+        return false;
+    }
+
+    public boolean isNextPncAllowed() {
+        if (largeestActiveParentNodeConnection != null && largeestActiveParentNodeConnection.getActiveBodyCounter() > 0) {
+            return true;
+        }
+        return false;
     }
 }

@@ -90,7 +90,7 @@ public class ApiNode extends MatrixNode {
 
 
     public void create() {
-        //log.debug("API Node is creating");
+        log.debug("API Node is creating");
         prevMatrixNode = lastApiNode;
         nextMatrixNode = lastApiNode.nextMatrixNode;
         TransitionNode transitionNode = (TransitionNode) nextMatrixNode;
@@ -108,19 +108,15 @@ public class ApiNode extends MatrixNode {
             smallestActiveBodyNode.setFactor(new ScientificNumber(transitionNode.getTransitionTo() + 1, 0));
             largestActiveBodyNode = smallestActiveBodyNode;
             provideNextBodyNode();
-            //limitBody = smallestActiveBodyNode.getLastCreatedBody();
-
-            //generateBodies();
-            //log.debug("smallestActiveBodyNode moved {}", largestActiveBodyNode);
 
             transitionNode.smallestActiveBodyNode.setSmallestActiveParentNodeConnection(ParentNodeConnection.builder().localNode(transitionNode.smallestActiveBodyNode)
                     .prevPnc(null).parentBodyProvider(smallestActiveBodyNode).limitBody(null).build());
+            transitionNode.smallestActiveBodyNode.setLargeestActiveParentNodeConnection(transitionNode.smallestActiveBodyNode.getSmallestActiveParentNodeConnection());
+            transitionNode.smallestActiveBodyNode.setNextActiveParentNodeConnection(null);
+            //log.debug("smallestActiveBodyNode moved {}", largestActiveBodyNode);
             updateBodyChainAtApiNodeCreation();
 
         }
-
-        //extendMatrix(transitionNode.factorLimit.divide(transitionNode.getSmallestActiveBodyNode().getFactor()));
-        //extendMatrix(transitionNode.factorLimit);
     }
 
     public void updateBodyChainAtApiNodeCreation() {
@@ -136,7 +132,6 @@ public class ApiNode extends MatrixNode {
 
                 Body replaceBodyForNextMatrixNode = nextMatrixNode.getSmallestActiveBodyNode().createBody(offspringBody, nextMatrixNode.getSmallestActiveBodyNode().getSmallestActiveParentNodeConnection());
                 nextMatrixNode.getSmallestActiveBodyNode().getSmallestActiveParentNodeConnection().increaseActiveBodyCounter();
-                //nextMatrixNode.getSmallestActiveBodyNode().increaseActiveOffspringCounter();
                 offspringBody.getActtiveOffsprings().add(replaceBodyForNextMatrixNode);
 
                 if (nextMatrixNode.getSmallestActiveBodyNode().getSmallestActiveBody() == null) {
@@ -176,7 +171,7 @@ public class ApiNode extends MatrixNode {
 
             } else {
                 //TODO yet to implement
-                //log.debug("update body with non-released bodyNode");
+                log.debug("update body with non-released bodyNode");
             }
 
             offspringBody = offspringBody.getLargerBody();
@@ -205,6 +200,6 @@ public class ApiNode extends MatrixNode {
         }
 
         factorLimit = limitBody.getFactor();
-        //log.debug("smallestActiveBody: {} ...............................................", smallestActiveBody);
+        log.debug("smallestActiveBody: {} ...............................................", smallestActiveBody);
     }
 }

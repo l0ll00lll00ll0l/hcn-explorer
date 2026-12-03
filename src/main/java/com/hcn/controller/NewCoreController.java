@@ -185,6 +185,10 @@ public class NewCoreController {
                             pncs.add(0, new PncRow(pnc.getParentBodyProvider().getBodyNodeId(), pnc.getLimitBody() != null ? guiString(pnc.getLimitBody()) : "null", pnc.getActiveBodyCounter(), pnc.isExtendable() ? "#90ee90" : "#d0d0d0"));
                             pnc = pnc.getNextPnc();
                         }
+                        ParentNodeConnection nextActive = walker.getNextActiveParentNodeConnection();
+                        if (nextActive != null) {
+                            pncs.add(0, new PncRow(nextActive.getParentBodyProvider().getBodyNodeId(), nextActive.getLimitBody() != null ? guiString(nextActive.getLimitBody()) : "null", nextActive.getActiveBodyCounter(), "white"));
+                        }
                         rows.add(0, new BodyNodeRow(walker.getBodyNodeId(), walker.getValue().toString(), walker.getFactor().toString(), pncs, walker.getActiveOffspringCounter(), bg));
                         walker = walker.getLargerBodyNode();
                     }
