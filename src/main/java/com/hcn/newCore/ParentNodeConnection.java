@@ -20,6 +20,8 @@ public class ParentNodeConnection {
     private Body limitBody;
     @Builder.Default
     private ParentNodeConnection nextPnc = null;
+    @Builder.Default
+    private int activeBodyCounter = 0;
 
     public List<Body> generateBodiesForBodyNode(ScientificNumber factorLimit) {
         List<Body> generatedBodies = new ArrayList<>();
@@ -37,7 +39,7 @@ public class ParentNodeConnection {
                 Body parentBody = limitBody.getParent().getNextActiveBody();
                 ScientificNumber extensionLimit = factorLimit.divide(localNode.getFactor());
                 while (parentBody != null && parentBody.getFactor().isNotBiggerThan(extensionLimit)) {
-                    limitBody.setLargerBody(localNode.createBody(parentBody));
+                    limitBody.setLargerBody(localNode.createBody(parentBody, this));
                     limitBody = limitBody.getLargerBody();
                     generatedBodies.add(limitBody);
                     parentBody = parentBody.getNextActiveBody();
@@ -65,42 +67,66 @@ public class ParentNodeConnection {
         if (nextPnc.getParentBodyProvider().getSmallestActiveBody() != null){
             ScientificNumber joiningFactor = parentBodyProvider.getLargerBodyNode().getSmallestActiveBody().getFactor()
                     .multiply(localNode.getFactor());
-            log.debug("  attempt nexz pnc joiningFactor: {}", joiningFactor);
+            //log.debug("  attempt nexz pnc joiningFactor: {}", joiningFactor);
             if (joiningFactor.isNotBiggerThan(factorLimit)) {
                 //nextPnc = ParentNodeConnection.builder().localNode(localNode).parentBodyProvider(parentBodyProvider.getLargerBodyNode()).prevPnc(this).build();
-                nextPnc.setLimitBody(localNode.createBody(nextPnc.parentBodyProvider.getSmallestActiveBody()));
+                nextPnc.setLimitBody(localNode.createBody(nextPnc.parentBodyProvider.getSmallestActiveBody(), nextPnc));
                 generatedBodies.add(nextPnc.limitBody);
             }
         }
     }
 
     private void attemptCreateNextPnc(ScientificNumber factorLimit, List<Body> generatedBodies) {
-        log.debug("  attempt nexz pnc: {}", parentBodyProvider.getLargerBodyNode());
+        //log.debug("  attempt nexz pnc: {}", parentBodyProvider.getLargerBodyNode());
         if (parentBodyProvider.getLargerBodyNode() != null) {
             nextPnc = ParentNodeConnection.builder().localNode(localNode).parentBodyProvider(parentBodyProvider.getLargerBodyNode()).prevPnc(this).build();
             localNode.setLargeestActiveParentNodeConnection(nextPnc);
-            log.debug("  attempt nexz pnc getSmallestActiveBody: {}", parentBodyProvider.getLargerBodyNode().getSmallestActiveBody());
+            //log.debug("  attempt nexz pnc getSmallestActiveBody: {}", parentBodyProvider.getLargerBodyNode().getSmallestActiveBody());
             attemptFindLimitBodyForNextPnc(factorLimit, generatedBodies);
         }
     }
 
-    public boolean isExtendable() {
+    public boolean isExtendableRecursive() {
 
-        log.info("isExtendable: {} limitBody: {}",localNode, limitBody);
+        //log.info("isExtendable: {} limitBody: {}",localNode, limitBody);
         if (limitBody == null) {
             return true;
         }
 
         if (nextPnc != null) {
             if (nextPnc.limitBody == null) {
-                log.info("isExtendable: {} nextPnc.limitBody: {}",localNode, nextPnc.limitBody);
+                //log.info("isExtendable: {} nextPnc.limitBody: {}",localNode, nextPnc.limitBody);
                 return true;
             } else {
-                log.info("isExtendable: return parent boolean");
-                return nextPnc.isExtendable();
+                //log.info("isExtendable: return parent boolean");
+                return nextPnc.isExtendableRecursive();
             }
         } else {
             return false;
         }
+    }
+
+    public boolean isExtendable() {
+        /*
+        if (limitBody != null) {
+            if (limitBody.getParent().getNextActiveBody() == null) {
+                if (limitBody.getParent().getBodyNode().getBodyNodeId() < limitBody.getParent().getBodyNode().getParentNode().getNextBodyNode().getBodyNodeId()) {
+                    return false;
+                }
+            }
+        }
+        return true;
+
+         */
+
+        return parentBodyProvider.isExtendable();
+    }
+
+    public void increaseActiveBodyCounter() {
+        activeBodyCounter++;
+    }
+
+    public void decreaseActiveBodyCounter() {
+        activeBodyCounter--;
     }
 }

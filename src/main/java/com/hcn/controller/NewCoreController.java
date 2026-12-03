@@ -168,8 +168,21 @@ public class NewCoreController {
                         String bg = !walker.isExtendable() ? "#d0d0d0" : walker == node.getNextBodyNode() ? "white" : "#90ee90";
                         List<PncRow> pncs = new ArrayList<>();
                         ParentNodeConnection pnc = walker.getSmallestActiveParentNodeConnection();
+
+                        if (pnc != null) {
+                            while (pnc.getPrevPnc() != null) {
+                                pnc = pnc.getPrevPnc();
+                            }
+
+
+                            while (pnc != null && pnc.getActiveBodyCounter() == 0) {
+                                pnc = pnc.getNextPnc();
+                            }
+
+                        }
+
                         while (pnc != null) {
-                            pncs.add(0, new PncRow(pnc.getParentBodyProvider().getBodyNodeId(), pnc.getLimitBody() != null ? guiString(pnc.getLimitBody()) : "null"));
+                            pncs.add(0, new PncRow(pnc.getParentBodyProvider().getBodyNodeId(), pnc.getLimitBody() != null ? guiString(pnc.getLimitBody()) : "null", pnc.getActiveBodyCounter(), pnc.isExtendable() ? "#90ee90" : "#d0d0d0"));
                             pnc = pnc.getNextPnc();
                         }
                         rows.add(0, new BodyNodeRow(walker.getBodyNodeId(), walker.getValue().toString(), walker.getFactor().toString(), pncs, walker.getActiveOffspringCounter(), bg));
@@ -627,7 +640,7 @@ public class NewCoreController {
     }
 
     public record OffspringCell(String label, String bg, String color) {}
-    public record PncRow(int parentBodyNodeId, String limitBody) {}
+    public record PncRow(int parentBodyNodeId, String limitBody, int activeBodyCounter, String bg) {}
     public record BodyNodeRow(int bodyNodeId, String value, String factor, List<PncRow> pncs, int activeOffspringCounter, String bg) {}
 
     public List<OffspringCell> activeOffspringCells(Body body) {

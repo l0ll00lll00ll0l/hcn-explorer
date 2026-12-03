@@ -27,7 +27,6 @@ public class BodyNode {
     private ParentNodeConnection smallestActiveParentNodeConnection = null;
     @Builder.Default
     private ParentNodeConnection largeestActiveParentNodeConnection = null;
-    //TODO move these properties to PNC
     private Body smallestActiveBody;
     private Body largestActiveBody;
 
@@ -37,35 +36,10 @@ public class BodyNode {
         else {return "t" + bodyNodeId;}
     }
 
-    public List<Body> generateBodies(ScientificNumber factorLimit) {
-
-        //log.debug(" BodyNode - generateBodies factorLimit: {} - factor: {}", factorLimit, factor);
-        List<Body> factorLimitBodies = new ArrayList<>();
-        ScientificNumber parentFactorLimit = factorLimit.divide(factor);
-        //log.info(" generateBodies: parentFactorLimit = {}", parentFactorLimit);
-        //log.info(" generateBodies: lastParentProvider.getLargerBody() = {}", lastCreatedBody.getParent().getLargerBody());
-        //log.debug(" getFactor {}", lastCreatedBody.getParent().getLargerBody().getFactor());
-        return smallestActiveParentNodeConnection.generateBodiesForBodyNode(factorLimit);
-        /*
-        Body previousParentBody = lastCreatedBody.getParent();
-        while (previousParentBody.getLargerBody() != null && previousParentBody.getLargerBody().getFactor().isNotBiggerThan(parentFactorLimit)) {
-            if (parentNode.isBodySuitableForBodyNode(previousParentBody.getLargerBody(), this)) {
-                factorLimitBodies.add(createBody(previousParentBody.getLargerBody()));
-            }
-                //log.debug("NOT Suitable {} {}", parentNode, this);
-           // }
-            previousParentBody = previousParentBody.getLargerBody();
-            //log.info(" createBody {}", lastCreatedBody);
-        }
-        return factorLimitBodies;
-
-         */
-    }
-
-    public Body createBody(Body parent) {
+    public Body createBody(Body parent, ParentNodeConnection parentNodeConnection) {
         Body lastCreatedBody = Body.builder().bodyNode(this).parent(parent)
                 .value(this.getValue().multiply(parent.getValue()))
-                .factor(this.getFactor().multiply(parent.getFactor())).build();
+                .factor(this.getFactor().multiply(parent.getFactor())).parentNodeConnection(parentNodeConnection).build();
         parent.getOffsprings().add(lastCreatedBody);
         //log.debug(" - CREATED BODY - {}", lastCreatedBody);
         return lastCreatedBody;
@@ -82,20 +56,33 @@ public class BodyNode {
     }
 
     public boolean isExtendable() {
+        log.debug("");
+        log.debug("isExtendable: {}", this);
         if (smallestActiveParentNodeConnection == null) {
-            return true;
+            if (parentNode.nextBodyNode.equals(this)) {
+                log.debug("  isExtendable: smallestActiveParentNodeConnection is null, nextBodyNode TRUE");
+                return true;
+            } else {
+                log.debug("  isExtendable: smallestActiveParentNodeConnection is null, not nextBodyNode FALSE");
+                return false;
+            }
         }
-        if (!smallestActiveParentNodeConnection.isExtendable()) {
+
+        if (!smallestActiveParentNodeConnection.isExtendableRecursive()) {
             if (largeestActiveParentNodeConnection == null){
+                log.debug("  isExtendable: largeestActiveParentNodeConnection is null, TRUE");
                 return true;
             } else {
                 if (largeestActiveParentNodeConnection.getParentBodyProvider().getSmallestActiveBody() == null) {
+                    log.debug("  isExtendable: No active body, FALSE");
                     return false;
                 } else {
+                    log.debug("  isExtendable: Yes active body, TRUE");
                     return true;
                 }
             }
         } else {
+            log.debug("  isExtendable: None, TRUE");
             return true;
         }
     }

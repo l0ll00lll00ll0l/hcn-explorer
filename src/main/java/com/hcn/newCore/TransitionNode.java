@@ -27,8 +27,9 @@ public class TransitionNode extends MatrixNode{
         ApiNode.getLastApiNode().setNextMatrixNode(lastTransition);
         lastTransition.setPrevMatrixNode(ApiNode.getLastApiNode());
         lastTransition.limitBody = Body.builder().bodyNode(lastTransition.smallestActiveBodyNode).parent(ApiNode.getLastApiNode().getLimitBody()).smallerBody(null).largerBody(null).value(new ScientificNumber(6, 0)).factor(new ScientificNumber(4, 0)).build();
-        lastTransition.smallestActiveBodyNode.setSmallestActiveParentNodeConnection(ParentNodeConnection.builder().localNode(lastTransition.smallestActiveBodyNode).parentBodyProvider(ApiNode.getLastApiNode().smallestActiveBodyNode).limitBody(lastTransition.limitBody).prevPnc(null).build());
+        lastTransition.smallestActiveBodyNode.setSmallestActiveParentNodeConnection(ParentNodeConnection.builder().localNode(lastTransition.smallestActiveBodyNode).parentBodyProvider(ApiNode.getLastApiNode().smallestActiveBodyNode).limitBody(lastTransition.limitBody).prevPnc(null).activeBodyCounter(1).build());
         lastTransition.smallestActiveBodyNode.setLargeestActiveParentNodeConnection(lastTransition.smallestActiveBodyNode.getSmallestActiveParentNodeConnection());
+        lastTransition.limitBody.setParentNodeConnection(lastTransition.smallestActiveBodyNode.getSmallestActiveParentNodeConnection());
         lastTransition.smallestActiveBodyNode.setSmallestActiveBody(lastTransition.limitBody);
         lastTransition.smallestActiveBodyNode.setLargestActiveBody(lastTransition.limitBody);
         lastTransition.smallestActiveBody = lastTransition.limitBody;
@@ -190,7 +191,7 @@ public class TransitionNode extends MatrixNode{
 
     @Override
     public boolean isBodySuitableForBodyNode(Body previousParentBody, BodyNode bodyNode) {
-        log.debug("previousParentBody: {}, bodyNode: {}",previousParentBody, bodyNode);
+        //log.debug("previousParentBody: {}, bodyNode: {}",previousParentBody, bodyNode);
         return true;
     }
 

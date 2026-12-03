@@ -26,6 +26,7 @@ public class Body implements Comparable<Body>{
     @Builder.Default
     private Body nextActiveBody = null;
     private DbBody dbBody;
+    private ParentNodeConnection parentNodeConnection;
 
     public DbBody getDbBody() {
         if (dbBody == null) {
@@ -94,11 +95,11 @@ public class Body implements Comparable<Body>{
 
     public void delete() {
 
-        //log.debug("delete {}, acttiveOffsprings: {}", this, acttiveOffsprings);
+        log.debug("delete {}, acttiveOffsprings: {}", this, acttiveOffsprings);
         if (acttiveOffsprings.isEmpty()) {
             offspringState = OffspringState.POLLED_OFFSPRING;
             if (bodyNode.getParentNode().getSmallestActiveBody().equals(this)) {
-                //log.debug("getSmallestActiveBody body {}", this);
+                log.debug("getSmallestActiveBody body {}", this);
                 bodyNode.getParentNode().setSmallestActiveBody(bodyNode.getParentNode().getSmallestActiveBody().largerBody);
             }
             if (bodyNode.getSmallestActiveBody() != null) {
@@ -106,13 +107,15 @@ public class Body implements Comparable<Body>{
             }
 
             if (parent != null) {
+                log.debug("delete parent of {}", this);
+                parentNodeConnection.decreaseActiveBodyCounter();
                 parent.acttiveOffsprings.remove(this);
                 if (parent.acttiveOffsprings.isEmpty()) {
                     parent.delete();
                 }
             }
         } else {
-            //log.debug("Deleting {} lastOffspringstate: {}", this, getLastOffspring().offspringState);
+            log.debug("Deleting {} with existing offspring", this);
             /*
             if (getLastOffspring().offspringState.equals(OffspringState.DEADEND_OFFSPRING)) {
                 offspringState = OffspringState.DEADEND_OFFSPRING;

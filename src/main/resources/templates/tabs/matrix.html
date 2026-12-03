@@ -12,13 +12,14 @@
                          th:onclick="'openBodyNode(' + ${iter.index} + ',' + ${bn.bodyNodeId()} + ')'">
                         <span class="transition-id" th:text="${bn.bodyNodeId()}"></span>
                         <span th:text="'v=' + ${bn.value()} + ' f=' + ${bn.factor()}"></span>
+                        <span th:text="${bn.activeOffspringCounter()}"></span>
                         <div style="display:flex; flex-direction:column;">
-                            <div th:each="pnc : ${bn.pncs()}" class="transition-panel" style="margin:1px 0;">
+                            <div th:each="pnc : ${bn.pncs()}" class="transition-panel" th:style="'margin:1px 0; background:' + ${pnc.bg()}">
                                 <span th:text="${pnc.parentBodyNodeId()}"></span>
                                 <span th:text="${pnc.limitBody()}"></span>
+                                <span th:text="${pnc.activeBodyCounter()}"></span>
                             </div>
                         </div>
-                        <span th:text="${bn.activeOffspringCounter()}"></span>
                     </div>
                 </div>
                 <div class="bodynode-btn" th:attr="onclick='openBodyList(' + ${iter.index} + ')'"></div>
@@ -32,13 +33,14 @@
                          th:onclick="'openBodyNode(' + ${iter.index} + ',' + ${bn.bodyNodeId()} + ')'">
                         <span class="transition-id" th:text="${bn.bodyNodeId()}"></span>
                         <span th:text="'v=' + ${bn.value()} + ' f=' + ${bn.factor()}"></span>
+                        <span th:text="${bn.activeOffspringCounter()}"></span>
                         <div style="display:flex; flex-direction:column;">
-                            <div th:each="pnc : ${bn.pncs()}" class="transition-panel" style="margin:1px 0;">
+                            <div th:each="pnc : ${bn.pncs()}" class="transition-panel" th:style="'margin:1px 0; background:' + ${pnc.bg()}">
                                 <span th:text="${pnc.parentBodyNodeId()}"></span>
                                 <span th:text="${pnc.limitBody()}"></span>
+                                <span th:text="${pnc.activeBodyCounter()}"></span>
                             </div>
                         </div>
-                        <span th:text="${bn.activeOffspringCounter()}"></span>
                     </div>
                 </div>
                 <div class="bodynode-btn" th:attr="onclick='openBodyList(' + ${iter.index} + ')'"></div>
