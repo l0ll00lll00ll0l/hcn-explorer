@@ -51,7 +51,13 @@ public class TransitionNode extends MatrixNode{
         lastTransition.extendMatrix(matrixExtensionLimit);
         //log.debug(" --------------------------------- extend done ---------------------------------");
         //lastTransition.generateBodies(bodyGenerationLimit);
+        if(lastTransition.prevMatrixNode != null && lastTransition.prevMatrixNode.largestActiveBodyNode.getSmallestActiveParentNodeConnection() != null) {
+            //log.debug(" prev: {}, factorLimit: {}", lastTransition.prevMatrixNode.largestActiveBodyNode, lastTransition.prevMatrixNode.largestActiveBodyNode.getSmallestActiveParentNodeConnection().getLimitBody());
+        }
         lastTransition.getSmallestActiveBody().delete();
+        if(lastTransition.prevMatrixNode != null && lastTransition.prevMatrixNode.largestActiveBodyNode.getSmallestActiveParentNodeConnection() != null) {
+            //log.debug("2 prev: {}, factorLimit: {}", lastTransition.prevMatrixNode.largestActiveBodyNode, lastTransition.prevMatrixNode.largestActiveBodyNode.getSmallestActiveParentNodeConnection().getLimitBody());
+        }
         //log.debug(" --------------------------------- delete done ---------------------------------");
         //lastTransition.generateBodies();
     }
@@ -134,9 +140,9 @@ public class TransitionNode extends MatrixNode{
             smallestActiveBodyNode = smallestActiveBodyNode.getLargerBodyNode();
             largestActiveBodyNode = smallestActiveBodyNode;
             recalculateBodyNodeValueAndFactor();
-            log.debug("removing {}, transition nodes recalculated", releasedNode);
+            //log.debug("removing {}, transition nodes recalculated", releasedNode);
             firstPrime = firstPrime.getNextPrime();
-            log.debug("transitionNode bode transformation ended");
+            //log.debug("transitionNode bode transformation ended");
         } else {
             //TODO IMPLEMENT
             log.error("NOT IMPLEMENTED YET");
@@ -166,7 +172,7 @@ public class TransitionNode extends MatrixNode{
 
         }
 
-        log.debug(" createNextBodyNode bodyNode {} activated", largestActiveBodyNode);
+        //log.debug(" createNextBodyNode bodyNode {} activated", largestActiveBodyNode);
 
         ScientificNumber valueMultiplier = new ScientificNumber(Math.pow(lastPrime.getIntValue(), transitionTo), 0);
         ScientificNumber factorMultiplier = new ScientificNumber(transitionTo + 1, 0);
@@ -182,7 +188,7 @@ public class TransitionNode extends MatrixNode{
 
         provideNextBodyNode();
         factorLimit = factorLimit.multiply(factorMultiplier);
-        log.debug(" createNextBodyNode nextBodyNode {} determined", nextBodyNode);
+        //log.debug(" createNextBodyNode nextBodyNode {} determined", nextBodyNode);
     }
 
     @Override

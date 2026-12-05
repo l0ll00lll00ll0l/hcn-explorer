@@ -164,21 +164,15 @@ public class NewCoreController {
                 for (MatrixNode node : chain) {
                     List<BodyNodeRow> rows = new ArrayList<>();
                     BodyNode walker = node.getSmallestActiveBodyNode();
+                    boolean firstExtendableFound = false;
                     while (walker != null) {
-                        String bg = !walker.isExtendable() ? "#d0d0d0" : walker == node.getNextBodyNode() ? "white" : "#90ee90";
+                        if (!firstExtendableFound && walker.isExtendable()) firstExtendableFound = true;
+                        String bg = !firstExtendableFound ? "#d0d0d0" : walker == node.getNextBodyNode() ? "white" : "#90ee90";
                         List<PncRow> pncs = new ArrayList<>();
                         ParentNodeConnection pnc = walker.getSmallestActiveParentNodeConnection();
-
                         if (pnc != null) {
-                            while (pnc.getPrevPnc() != null) {
-                                pnc = pnc.getPrevPnc();
-                            }
-
-
-                            while (pnc != null && pnc.getActiveBodyCounter() == 0) {
-                                pnc = pnc.getNextPnc();
-                            }
-
+                            while (pnc.getPrevPnc() != null) pnc = pnc.getPrevPnc();
+                            while (pnc != null && pnc.getActiveBodyCounter() == 0 && !firstExtendableFound) pnc = pnc.getNextPnc();
                         }
 
                         while (pnc != null) {

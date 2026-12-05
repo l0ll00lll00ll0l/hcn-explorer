@@ -90,7 +90,7 @@ public class ApiNode extends MatrixNode {
 
 
     public void create() {
-        log.debug("API Node is creating");
+        //log.debug("API Node is creating");
         prevMatrixNode = lastApiNode;
         nextMatrixNode = lastApiNode.nextMatrixNode;
         TransitionNode transitionNode = (TransitionNode) nextMatrixNode;
@@ -171,7 +171,7 @@ public class ApiNode extends MatrixNode {
 
             } else {
                 //TODO yet to implement
-                log.debug("update body with non-released bodyNode");
+                //log.debug("update body with non-released bodyNode");
             }
 
             offspringBody = offspringBody.getLargerBody();
@@ -200,6 +200,6 @@ public class ApiNode extends MatrixNode {
         }
 
         factorLimit = limitBody.getFactor();
-        log.debug("smallestActiveBody: {} ...............................................", smallestActiveBody);
+        //log.debug("smallestActiveBody: {} ...............................................", smallestActiveBody);
     }
 }

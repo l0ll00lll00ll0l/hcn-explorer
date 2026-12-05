@@ -54,23 +54,22 @@ public class ParentNodeConnection {
             generatedBodies.addAll(nextPnc.generateBodiesForBodyNode(factorLimit));
         }
 
-        log.debug("  generatedBodies: {}, limitBody: {}", generatedBodies, limitBody);
+        //log.debug("  generatedBodies: {}, limitBody: {}", generatedBodies, limitBody);
         return generatedBodies;
     }
 
     private void generateBodies(ScientificNumber factorLimit, List<Body> generatedBodies) {
         if (limitBody != null) {
-            log.debug("  limitBody: {}", limitBody);
+            //log.debug("  limitBody: {}", limitBody);
             if (limitBody.getParent().getNextActiveBody() != null) {
 
                 Body parentBody = limitBody.getParent().getNextActiveBody();
                 ScientificNumber extensionLimit = factorLimit.divide(localNode.getFactor());
-                log.debug("  extensionLimit: {}", extensionLimit);
+                //log.debug("  extensionLimit: {}", extensionLimit);
+
                 while (parentBody != null && parentBody.getFactor().isNotBiggerThan(extensionLimit)) {
-                    limitBody.setLargerBody(localNode.createBody(parentBody, this));
-                    limitBody = limitBody.getLargerBody();
+                    limitBody = localNode.createBody(parentBody, this);
                     generatedBodies.add(limitBody);
-                    log.debug("  ADDED limitBody: {}", limitBody);
                     parentBody = parentBody.getNextActiveBody();
                 }
             }
