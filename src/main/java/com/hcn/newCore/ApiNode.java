@@ -113,6 +113,7 @@ public class ApiNode extends MatrixNode {
                     .prevPnc(null).parentBodyProvider(smallestActiveBodyNode).limitBody(null).build());
             transitionNode.smallestActiveBodyNode.setLargeestActiveParentNodeConnection(transitionNode.smallestActiveBodyNode.getSmallestActiveParentNodeConnection());
             transitionNode.smallestActiveBodyNode.setNextActiveParentNodeConnection(null);
+            transitionNode.smallestActiveBodyNode.setJoiningParentBody(null);
             //log.debug("smallestActiveBodyNode moved {}", largestActiveBodyNode);
             updateBodyChainAtApiNodeCreation();
 
@@ -130,7 +131,7 @@ public class ApiNode extends MatrixNode {
                 //log.debug("create body with released bodyNode");
                 localBodies.add(offspringBody);
 
-                Body replaceBodyForNextMatrixNode = nextMatrixNode.getSmallestActiveBodyNode().createBody(offspringBody, nextMatrixNode.getSmallestActiveBodyNode().getSmallestActiveParentNodeConnection());
+                Body replaceBodyForNextMatrixNode = nextMatrixNode.getSmallestActiveBodyNode().getSmallestActiveParentNodeConnection().createBody(offspringBody);
                 nextMatrixNode.getSmallestActiveBodyNode().getSmallestActiveParentNodeConnection().increaseActiveBodyCounter();
                 offspringBody.getActtiveOffsprings().add(replaceBodyForNextMatrixNode);
 
@@ -167,7 +168,6 @@ public class ApiNode extends MatrixNode {
                     replaceBodyForNextMatrixNode.setLargerBody(null);
                 }
 
-                nextMatrixNode.smallestActiveBodyNode.getSmallestActiveParentNodeConnection().setLimitBody(replaceBodyForNextMatrixNode);
 
             } else {
                 //TODO yet to implement

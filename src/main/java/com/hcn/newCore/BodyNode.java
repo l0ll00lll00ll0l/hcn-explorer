@@ -29,6 +29,8 @@ public class BodyNode {
     private ParentNodeConnection largeestActiveParentNodeConnection = null;
     @Builder.Default
     private ParentNodeConnection nextActiveParentNodeConnection = null;
+    @Builder.Default
+    private Body joiningParentBody = null;
     private Body smallestActiveBody;
     private Body largestActiveBody;
 
@@ -36,15 +38,6 @@ public class BodyNode {
     public String toString() {
         if (parentNode instanceof ApiNode) {return "p" + parentNode.getFirstPrime().getIndex() + "^" + bodyNodeId;}
         else {return "t" + bodyNodeId;}
-    }
-
-    public Body createBody(Body parent, ParentNodeConnection parentNodeConnection) {
-        Body lastCreatedBody = Body.builder().bodyNode(this).parent(parent)
-                .value(this.getValue().multiply(parent.getValue()))
-                .factor(this.getFactor().multiply(parent.getFactor())).parentNodeConnection(parentNodeConnection).build();
-        parent.getOffsprings().add(lastCreatedBody);
-        //log.debug(" - CREATED BODY - {}", lastCreatedBody);
-        return lastCreatedBody;
     }
 
     public int getActiveOffspringCounter() {

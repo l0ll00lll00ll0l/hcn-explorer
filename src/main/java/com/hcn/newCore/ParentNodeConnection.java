@@ -68,8 +68,7 @@ public class ParentNodeConnection {
                 //log.debug("  extensionLimit: {}", extensionLimit);
 
                 while (parentBody != null && parentBody.getFactor().isNotBiggerThan(extensionLimit)) {
-                    limitBody = localNode.createBody(parentBody, this);
-                    generatedBodies.add(limitBody);
+                    generatedBodies.add(createBody(parentBody));
                     parentBody = parentBody.getNextActiveBody();
                 }
             }
@@ -85,7 +84,7 @@ public class ParentNodeConnection {
             if (joiningFactor.isNotBiggerThan(factorLimit)) {
                 nextPnc = localNode.getNextActiveParentNodeConnection();
                 localNode.setNextActiveParentNodeConnection(null);
-                nextPnc.setLimitBody(localNode.createBody(nextPnc.parentBodyProvider.getSmallestActiveBody(), nextPnc));
+                nextPnc.createBody(nextPnc.parentBodyProvider.getSmallestActiveBody());
                 localNode.setLargeestActiveParentNodeConnection(nextPnc);
                 generatedBodies.add(nextPnc.limitBody);
                 //log.debug("  ADDED joiningBody: {}", nextPnc.limitBody);
@@ -112,7 +111,7 @@ public class ParentNodeConnection {
             ScientificNumber joiningFactor = parentBodyProvider.getSmallestActiveBody().getFactor().multiply(localNode.getFactor());
             //log.debug("  attempt pnc joiningFactor: {}", joiningFactor);
             if (joiningFactor.isNotBiggerThan(factorLimit)) {
-                limitBody = localNode.createBody(parentBodyProvider.getSmallestActiveBody(), this);
+                createBody(parentBodyProvider.getSmallestActiveBody());
                 //log.debug("  ADDED joiningBody: {}", limitBody);
                 generatedBodies.add(limitBody);
             }
@@ -133,5 +132,13 @@ public class ParentNodeConnection {
 
     public void decreaseActiveBodyCounter() {
         activeBodyCounter--;
+    }
+
+    public Body createBody(Body parentBody) {
+        limitBody = Body.builder().bodyNode(localNode).parent(parentBody)
+                .value(localNode.getValue().multiply(parentBody.getValue()))
+                .factor(localNode.getFactor().multiply(parentBody.getFactor())).parentNodeConnection(this).build();
+        parentBody.getOffsprings().add(limitBody);
+        return limitBody;
     }
 }
