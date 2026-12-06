@@ -163,6 +163,11 @@ public class NewCoreController {
                 List<List<BodyNodeRow>> bodyNodesPerNode = new ArrayList<>();
                 for (MatrixNode node : chain) {
                     List<BodyNodeRow> rows = new ArrayList<>();
+                    //BodyNode walker = node.getSmallestActiveBodyNode();
+
+
+
+
                     BodyNode walker = node.getSmallestActiveBodyNode();
                     boolean firstExtendableFound = false;
                     while (walker != null) {

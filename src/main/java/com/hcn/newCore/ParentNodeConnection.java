@@ -21,6 +21,8 @@ public class ParentNodeConnection {
     @Builder.Default
     private ParentNodeConnection nextPnc = null;
     @Builder.Default
+    private Body joiningParentBody = null;
+    @Builder.Default
     private int activeBodyCounter = 0;
     @Builder.Default
     private boolean providing = true;
@@ -30,35 +32,41 @@ public class ParentNodeConnection {
         return parentBodyProvider + "-" + localNode + " limitBody: " + limitBody + " (" + activeBodyCounter + ")";
     }
 
-    public List<Body> generateBodiesForBodyNode(ScientificNumber factorLimit) {
-        List<Body> generatedBodies = new ArrayList<>();
-
-        //log.debug("generateBodiesForBodyNode: localNode: {}, parentBodyProvider: {}, factorLimit: {}", localNode, parentBodyProvider, factorLimit);
-
-        if (limitBody == null) {
-            attemptFindLimitBody(factorLimit, generatedBodies);
+    public void attemptNextPnc(ScientificNumber factorLimit, List<Body> generatedBodies) {
+        if (localNode.getNextActiveParentNodeConnection() == null) {
+            //log.debug("create nextPnc, parentBodyProvider.getLargerBodyNode(): {}", parentBodyProvider.getLargerBodyNode());
+            if (parentBodyProvider.getLargerBodyNode() != null) {
+                localNode.setNextActiveParentNodeConnection(ParentNodeConnection.builder().localNode(localNode)
+                        .parentBodyProvider(parentBodyProvider.getLargerBodyNode()).prevPnc(this).build());
+                //log.debug(" - pnc: {}, ", localNode.getNextActiveParentNodeConnection());
+            }
         }
 
-        generateBodies(factorLimit, generatedBodies);
+        if (localNode.getNextActiveParentNodeConnection() != null) {
+            if (localNode.getNextActiveParentNodeConnection().joiningParentBody == null) {
+                //log.debug("  getSmallestActiveBody: {}", localNode.getNextActiveParentNodeConnection().parentBodyProvider.getSmallestActiveBody());
+                if (localNode.getNextActiveParentNodeConnection().parentBodyProvider.getSmallestActiveBody() != null) {
+                    localNode.getNextActiveParentNodeConnection().joiningParentBody = localNode.getNextActiveParentNodeConnection().parentBodyProvider.getSmallestActiveBody();
+                }
+            }
 
-        if (localNode.getLargeestActiveParentNodeConnection().equals(this)) {
-            if(localNode.getNextActiveParentNodeConnection() == null) {
-                attemptCreateNextPnc(factorLimit, generatedBodies);
-            } else {
-                attemptFindLimitBodyForNextPnc(factorLimit, generatedBodies);
+            if (localNode.getNextActiveParentNodeConnection().joiningParentBody != null) {
+                ScientificNumber joiningFactor = localNode.getNextActiveParentNodeConnection().joiningParentBody.getFactor().multiply(localNode.getFactor());
+                //log.debug("  joiningFactor: {} factorLimit: {}", joiningFactor, factorLimit);
+                if (joiningFactor.isNotBiggerThan(factorLimit)) {
+                    nextPnc = localNode.getNextActiveParentNodeConnection();
+                    localNode.setNextActiveParentNodeConnection(null);
+                    nextPnc.createBody(nextPnc.parentBodyProvider.getSmallestActiveBody());
+                    localNode.setLargeestActiveParentNodeConnection(nextPnc);
+                    generatedBodies.add(nextPnc.limitBody);
+                    //log.debug("  created body: {}", nextPnc.limitBody);
+                    nextPnc.attemptNextPnc(factorLimit, generatedBodies);
+                }
             }
-            if (nextPnc != null) {
-                generatedBodies.addAll(nextPnc.generateBodiesForBodyNode(factorLimit));
-            }
-        } else {
-            generatedBodies.addAll(nextPnc.generateBodiesForBodyNode(factorLimit));
         }
-
-        //log.debug("  generatedBodies: {}, limitBody: {}", generatedBodies, limitBody);
-        return generatedBodies;
     }
 
-    private void generateBodies(ScientificNumber factorLimit, List<Body> generatedBodies) {
+    public void generateBodies(ScientificNumber factorLimit, List<Body> generatedBodies) {
         if (limitBody != null) {
             //log.debug("  limitBody: {}", limitBody);
             if (limitBody.getParent().getNextActiveBody() != null) {
@@ -75,53 +83,15 @@ public class ParentNodeConnection {
         }
     }
 
-    private void attemptFindLimitBodyForNextPnc(ScientificNumber factorLimit, List<Body> generatedBodies) {
-        //log.debug("  attempt next pnc limitBody find for: {}", localNode.getNextActiveParentNodeConnection().parentBodyProvider);
-        if (localNode.getNextActiveParentNodeConnection().parentBodyProvider.getSmallestActiveBody() != null){
-            ScientificNumber joiningFactor = localNode.getNextActiveParentNodeConnection().parentBodyProvider.getSmallestActiveBody().getFactor()
-                    .multiply(localNode.getFactor());
-            //log.debug("  attempt next pnc joiningFactor: {}", joiningFactor);
-            if (joiningFactor.isNotBiggerThan(factorLimit)) {
-                nextPnc = localNode.getNextActiveParentNodeConnection();
-                localNode.setNextActiveParentNodeConnection(null);
-                nextPnc.createBody(nextPnc.parentBodyProvider.getSmallestActiveBody());
-                localNode.setLargeestActiveParentNodeConnection(nextPnc);
-                generatedBodies.add(nextPnc.limitBody);
-                //log.debug("  ADDED joiningBody: {}", nextPnc.limitBody);
-            }
-        }
-    }
-
-    private void attemptCreateNextPnc(ScientificNumber factorLimit, List<Body> generatedBodies) {
-        //log.debug("  attempt next pnc: {}", parentBodyProvider.getLargerBodyNode());
-        if (parentBodyProvider.getLargerBodyNode() != null) {
-            localNode.setNextActiveParentNodeConnection(ParentNodeConnection.builder().localNode(localNode).parentBodyProvider(parentBodyProvider.getLargerBodyNode()).prevPnc(this).build());
-                //nextPnc = ParentNodeConnection.builder().localNode(localNode).parentBodyProvider(parentBodyProvider.getLargerBodyNode()).prevPnc(this).build();
-                //localNode.setLargeestActiveParentNodeConnection(nextPnc);
-                //log.debug("  attempt next pnc getSmallestActiveBody: {}", parentBodyProvider.getLargerBodyNode().getSmallestActiveBody());
-            //if (!parentBodyProvider.getLargerBodyNode().equals(parentBodyProvider.getParentNode().getNextBodyNode())) {
-                attemptFindLimitBodyForNextPnc(factorLimit, generatedBodies);
-            //}
-        }
-    }
-
-    private void attemptFindLimitBody(ScientificNumber factorLimit, List<Body> generatedBodies) {
-        //log.debug("  attempt pnc limitBody find for: {}", parentBodyProvider);
-        if (parentBodyProvider.getSmallestActiveBody() != null){
-            ScientificNumber joiningFactor = parentBodyProvider.getSmallestActiveBody().getFactor().multiply(localNode.getFactor());
-            //log.debug("  attempt pnc joiningFactor: {}", joiningFactor);
-            if (joiningFactor.isNotBiggerThan(factorLimit)) {
-                createBody(parentBodyProvider.getSmallestActiveBody());
-                //log.debug("  ADDED joiningBody: {}", limitBody);
-                generatedBodies.add(limitBody);
-            }
-        }
-    }
-
     public boolean isExtendable() {
 
         if (limitBody != null) {
-            return parentBodyProvider.isExtendable();
+            if (limitBody.getParent().getNextActiveBody() == null) {
+                if (!parentBodyProvider.isNextPncAllowed()) {
+                    return false;
+                }
+            }
+            //return parentBodyProvider.isExtendable();
         }
         return true;
     }
