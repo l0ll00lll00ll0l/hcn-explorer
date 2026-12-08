@@ -160,6 +160,7 @@ public class BodyNode {
 
     public void deletePcnConnection(ParentNodeConnection parentNodeConnection) {
         offSpringPncs.remove(parentNodeConnection);
+        log.debug("HERE WE GO? {}", offSpringPncs);
         if (offSpringPncs.isEmpty() && parentNode.getSmallestActiveBodyNode().equals(this)) {
             parentNode.setSmallestActiveBodyNode(largerBodyNode);
         }

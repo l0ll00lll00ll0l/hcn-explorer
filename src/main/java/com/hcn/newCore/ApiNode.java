@@ -121,7 +121,12 @@ public class ApiNode extends MatrixNode {
                     .prevPnc(null).parentBodyProvider(smallestActiveBodyNode).limitBody(null).hasActiveOffspring(true).build());
             smallestActiveBodyNode.getOffSpringPncs().add(transitionNode.smallestActiveBodyNode.getSmallestActiveParentNodeConnection());
             transitionNode.smallestActiveBodyNode.setLargeestActiveParentNodeConnection(transitionNode.smallestActiveBodyNode.getSmallestActiveParentNodeConnection());
-            transitionNode.smallestActiveBodyNode.setNextActiveParentNodeConnection(null);
+
+            if (transitionNode.smallestActiveBodyNode.getNextActiveParentNodeConnection() != null) {
+                transitionNode.smallestActiveBodyNode.getNextActiveParentNodeConnection().getParentBodyProvider().getOffSpringPncs().remove(transitionNode.smallestActiveBodyNode.getNextActiveParentNodeConnection());
+                transitionNode.smallestActiveBodyNode.setNextActiveParentNodeConnection(null);
+            }
+
             transitionNode.smallestActiveBodyNode.setJoiningParentBody(null);
             valueLimit = transitionNode.getValueLimit().divide(transitionNode.getSmallestActiveBodyNode().getValue());
             //log.debug("valueLimit moved {} - {} - {}", transitionNode.getValueLimit(), transitionNode.getSmallestActiveBodyNode().getValue(), valueLimit);
