@@ -42,7 +42,7 @@ public class NewCoreController {
     private String activeActivitiesSubTab = null;
     private int activeBodyList = -1;
     private int activeMatrixNodeIdx = 0;
-    private int activeBodyNodeId = -1;
+    private final Map<Integer, Integer> activeBodyNodePerMatrixNode = new HashMap<>();
     private String currentLogLevel = "INFO";
 
     @Autowired
@@ -127,18 +127,34 @@ public class NewCoreController {
         return "redirect:/bodybuffer";
     }
 
+    @GetMapping("/newcore/bodynode-matrixnode")
+    public String bodynodeMatrixNode(Model model,
+                                     @RequestParam(defaultValue = "0") int matrixNodeIdx) {
+        activeMatrixNodeIdx = matrixNodeIdx;
+        List<MatrixNode> chain = getMatrixChain();
+        MatrixNode node = chain.get(activeMatrixNodeIdx);
+        List<BodyNode> bodyNodes = getBodyNodes(node);
+        int activeBodyNodeId = activeBodyNodePerMatrixNode.computeIfAbsent(matrixNodeIdx,
+            k -> bodyNodes.isEmpty() ? -1 : node.getLargestActiveBodyNode().getBodyNodeId());
+        model.addAttribute("matrixNodeIdx", matrixNodeIdx);
+        model.addAttribute("bodyNodes", bodyNodes);
+        model.addAttribute("activeBodyNodeId", activeBodyNodeId);
+        return "tabs/bodynode-matrixnode :: content";
+    }
+
     @GetMapping("/newcore/bodynode-detail")
     public String bodynodeDetail(Model model,
                                  @RequestParam(defaultValue = "0") int matrixNodeIdx,
                                  @RequestParam(defaultValue = "-1") int bodyNodeId) {
-        if (matrixNodeIdx >= 0) activeMatrixNodeIdx = matrixNodeIdx;
-        if (bodyNodeId >= 0) activeBodyNodeId = bodyNodeId;
-        model.addAttribute("matrix", matrix);
+        activeMatrixNodeIdx = matrixNodeIdx;
+        if (bodyNodeId >= 0) activeBodyNodePerMatrixNode.put(matrixNodeIdx, bodyNodeId);
+        int activeBodyNodeId = activeBodyNodePerMatrixNode.getOrDefault(matrixNodeIdx, -1);
         List<MatrixNode> chain = getMatrixChain();
         MatrixNode node = chain.get(activeMatrixNodeIdx);
         BodyNode selected = node.getBodyNode(activeBodyNodeId);
-        if (selected == null) selected = node.getSmallestActiveBodyNode();
+        if (selected == null) selected = node.getLargestActiveBodyNode();
         model.addAttribute("selectedBodyNode", selected);
+        model.addAttribute("matrixNode", node);
         return "tabs/bodynode-detail :: content";
     }
 
@@ -161,13 +177,41 @@ public class NewCoreController {
             }
             case "matrix" -> {
                 List<List<BodyNodeRow>> bodyNodesPerNode = new ArrayList<>();
+
                 for (MatrixNode node : chain) {
                     List<BodyNodeRow> rows = new ArrayList<>();
                     //BodyNode walker = node.getSmallestActiveBodyNode();
 
+                    //System.out.println("MN: " +node.getFirstPrime().getIndex());
+                    List<BodyNode> activeNodes = node.GUIgetActiveBodyNodes();
+                    for (BodyNode bn : activeNodes) {
+                        List<PncRow> pncs = new ArrayList<>();
+                        List<ParentNodeConnection> activePncs = bn.GUIgetActivePncs();
+                        for (ParentNodeConnection pnc : activePncs) {
+                            pncs.add(0, new PncRow(pnc.getParentBodyProvider().getBodyNodeId(), pnc.getLimitBody() != null ? guiString(pnc.getLimitBody()) : "null", pnc.isHasActiveOffspring() ? "true" : "false", pnc.isExtendable() ? "#90ee90" : "#d0d0d0"));
+                            //System.out.println("TYTUTYU1: " + pnc.toString());
+                        }
+                        ParentNodeConnection nextActive = bn.getNextActiveParentNodeConnection();
+                        if (nextActive != null) {
+                            pncs.add(0, new PncRow(nextActive.getParentBodyProvider().getBodyNodeId(), nextActive.getJoiningParentBody() != null ? nextActive.calculateJoiningValue().toString() : "null", "", "white"));
+                            //System.out.println("TYTUTYU2: " + nextActive.toString());
+                        }
+                        rows.add(0, new BodyNodeRow(bn.getBodyNodeId(), bn.getValue().toString(), bn.getFactor().toString(), pncs, bn.getActiveOffspringCounter(), bn.isExtendable() ? "#90ee90" : "#d0d0d0"));
+                        //System.out.println("BN1: " + bn.getBodyNodeId());
+                    }
+                    BodyNode nextBodyNode = node.getNextBodyNode();
+                    List<PncRow> pncs = new ArrayList<>();
+                    ParentNodeConnection nextActive = nextBodyNode.getNextActiveParentNodeConnection();
+                    if (nextActive != null) {
+                        pncs.add(0, new PncRow(nextActive.getParentBodyProvider().getBodyNodeId(), nextBodyNode.getJoiningParentBody() != null ? nextBodyNode.calculateJoiningValue().toString() : "null", "", "white"));
+                        //System.out.println("TYTUTYU3: " + nextActive.toString());
+                    }
+                    rows.add(0, new BodyNodeRow(nextBodyNode.getBodyNodeId(), nextBodyNode.getValue().toString(), nextBodyNode.getFactor().toString(), pncs, nextBodyNode.getActiveOffspringCounter(), "white"));
+                    //System.out.println("BN2: " + nextBodyNode.getBodyNodeId());
 
+                    bodyNodesPerNode.add(rows);
 
-
+                    /*
                     BodyNode walker = node.getSmallestActiveBodyNode();
                     boolean firstExtendableFound = false;
                     while (walker != null) {
@@ -177,23 +221,25 @@ public class NewCoreController {
                         ParentNodeConnection pnc = walker.getSmallestActiveParentNodeConnection();
                         if (pnc != null) {
                             while (pnc.getPrevPnc() != null) pnc = pnc.getPrevPnc();
-                            while (pnc != null && pnc.getActiveBodyCounter() == 0 && !firstExtendableFound) pnc = pnc.getNextPnc();
+                            while (pnc != null && !pnc.isHasActiveOffspring() && !firstExtendableFound) pnc = pnc.getNextPnc();
                         }
 
                         while (pnc != null) {
-                            pncs.add(0, new PncRow(pnc.getParentBodyProvider().getBodyNodeId(), pnc.getLimitBody() != null ? guiString(pnc.getLimitBody()) : "null", pnc.getActiveBodyCounter(), pnc.isExtendable() ? "#90ee90" : "#d0d0d0"));
+                            pncs.add(0, new PncRow(pnc.getParentBodyProvider().getBodyNodeId(), pnc.getLimitBody() != null ? guiString(pnc.getLimitBody()) : "null", pnc.isHasActiveOffspring() ? "true" : "false", pnc.isExtendable() ? "#90ee90" : "#d0d0d0"));
                             pnc = pnc.getNextPnc();
                         }
                         ParentNodeConnection nextActive = walker.getNextActiveParentNodeConnection();
                         if (nextActive != null) {
-                            pncs.add(0, new PncRow(nextActive.getParentBodyProvider().getBodyNodeId(), nextActive.getLimitBody() != null ? guiString(nextActive.getLimitBody()) : "null", nextActive.getActiveBodyCounter(), "white"));
+                            pncs.add(0, new PncRow(nextActive.getParentBodyProvider().getBodyNodeId(), nextActive.getJoiningParentBody() != null ? nextActive.calculateJoiningValue().toString() : "null", "", "white"));
                         }
                         rows.add(0, new BodyNodeRow(walker.getBodyNodeId(), walker.getValue().toString(), walker.getFactor().toString(), pncs, walker.getActiveOffspringCounter(), bg));
                         walker = walker.getLargerBodyNode();
                     }
-                    bodyNodesPerNode.add(rows);
+
+                     */
                 }
                 model.addAttribute("bodyNodesPerNode", bodyNodesPerNode);
+                model.addAttribute("bodyBuffer", com.hcn.newCore.Body.getBodyBuffer());
             }
             case "bodylist" -> {
                 activeBodyList = matrixNodeIdx == -1 ? (activeBodyList == -1 ? chain.size() - 1 : activeBodyList) : matrixNodeIdx;
@@ -202,15 +248,8 @@ public class NewCoreController {
             }
             case "bodynode" -> {
                 if (matrixNodeIdx >= 0) activeMatrixNodeIdx = matrixNodeIdx;
-                if (bodyNodeId >= 0) activeBodyNodeId = bodyNodeId;
+                if (bodyNodeId >= 0) activeBodyNodePerMatrixNode.put(activeMatrixNodeIdx, bodyNodeId);
                 model.addAttribute("activeMatrixNodeIdx", activeMatrixNodeIdx);
-                model.addAttribute("activeBodyNodeId", activeBodyNodeId);
-                model.addAttribute("bodyNodesPerMatrixNode", getBodyNodesPerMatrixNodeJson(chain));
-                MatrixNode node = chain.get(activeMatrixNodeIdx);
-                BodyNode selected = node.getBodyNode(activeBodyNodeId);
-                if (selected == null) selected = node.getSmallestActiveBodyNode();
-                model.addAttribute("selectedBodyNode", selected);
-                model.addAttribute("activeBodyNodes", getBodyNodes(node));
             }
             case "database" -> {
                 activeSubTab = subtab.isEmpty() ? (activeSubTab != null ? activeSubTab : "hcn") : subtab;
@@ -643,7 +682,7 @@ public class NewCoreController {
     }
 
     public record OffspringCell(String label, String bg, String color) {}
-    public record PncRow(int parentBodyNodeId, String limitBody, int activeBodyCounter, String bg) {}
+    public record PncRow(int parentBodyNodeId, String limitBody, String activeBodyCounter, String bg) {}
     public record BodyNodeRow(int bodyNodeId, String value, String factor, List<PncRow> pncs, int activeOffspringCounter, String bg) {}
 
     public List<OffspringCell> activeOffspringCells(Body body) {

@@ -10,7 +10,7 @@
                     <div th:each="bn : ${bodyNodesPerNode[iter.index]}" class="transition-panel"
                          th:style="'cursor:pointer; background:' + ${bn.bg()} + '; display:flex; align-items:center; gap:6px;'"
                          th:onclick="'openBodyNode(' + ${iter.index} + ',' + ${bn.bodyNodeId()} + ')'">
-                        <span class="transition-id" th:text="${bn.bodyNodeId()}"></span>
+                        <span class="transition-id" style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;border:2px solid #333;font-weight:bold;" th:text="${bn.bodyNodeId()}"></span>
                         <span th:text="'v=' + ${bn.value()} + ' f=' + ${bn.factor()}"></span>
                         <span th:text="${bn.activeOffspringCounter()}"></span>
                         <div style="display:flex; flex-direction:column;">
@@ -23,7 +23,7 @@
                     </div>
                 </div>
                 <div class="bodynode-btn" th:attr="onclick='openBodyList(' + ${iter.index} + ')'"></div>
-                <div class="matrix-box-footer" th:text="${node.firstPrime != null ? 'p' + node.firstPrime.index : 'p?'} + ' fl:' + ${node.factorLimit}"></div>
+                <div class="matrix-box-footer" th:text="${node.firstPrime != null ? 'p' + node.firstPrime.index : 'p?'} + ' fl:' + ${node.valueLimit}"></div>
             </th:block>
             <th:block th:if="${node instanceof T(com.hcn.newCore.TransitionNode)}">
                 <div class="matrix-box-header" th:text="${node.firstPrime != null ? node.firstPrime.intValue : '?'} + ' → ' + ${node.lastPrime != null ? node.lastPrime.intValue : '?'}"></div>
@@ -31,7 +31,7 @@
                     <div th:each="bn : ${bodyNodesPerNode[iter.index]}" class="transition-panel"
                          th:style="'cursor:pointer; background:' + ${bn.bg()} + '; display:flex; align-items:center; gap:6px;'"
                          th:onclick="'openBodyNode(' + ${iter.index} + ',' + ${bn.bodyNodeId()} + ')'">
-                        <span class="transition-id" th:text="${bn.bodyNodeId()}"></span>
+                        <span class="transition-id" style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;border:2px solid #333;font-weight:bold;" th:text="${bn.bodyNodeId()}"></span>
                         <span th:text="'v=' + ${bn.value()} + ' f=' + ${bn.factor()}"></span>
                         <span th:text="${bn.activeOffspringCounter()}"></span>
                         <div style="display:flex; flex-direction:column;">
@@ -44,10 +44,21 @@
                     </div>
                 </div>
                 <div class="bodynode-btn" th:attr="onclick='openBodyList(' + ${iter.index} + ')'"></div>
-                <div class="matrix-box-footer" th:text="${node.firstPrime != null ? 'p' + node.firstPrime.index : 'p?'} + ' → ' + ${node.lastPrime != null ? 'p' + node.lastPrime.index : 'p?'} + ' fl:' + ${node.factorLimit}"></div>
+                <div class="matrix-box-footer" th:text="${node.firstPrime != null ? 'p' + node.firstPrime.index : 'p?'} + ' → ' + ${node.lastPrime != null ? 'p' + node.lastPrime.index : 'p?'} + ' fl:' + ${node.valueLimit}"></div>
             </th:block>
         </div>
     </div>
+    <table class="level-table" style="margin-top:12px;">
+        <thead><tr><th>#</th><th>Body</th><th>Value</th><th>Factor</th></tr></thead>
+        <tbody>
+            <tr th:each="body, bIter : ${bodyBuffer}">
+                <td th:text="${bIter.index}"></td>
+                <td th:text="${@newCoreController.guiString(body)}"></td>
+                <td th:text="${body.value}"></td>
+                <td th:text="${body.factor}"></td>
+            </tr>
+        </tbody>
+    </table>
 </div>
 </body>
 </html>

@@ -34,6 +34,7 @@ public class BodyNode {
     private Body joiningParentBody = null;
     private Body smallestActiveBody;
     private Body largestActiveBody;
+    private final List<ParentNodeConnection> offSpringPncs = new ArrayList<>();
 
     @Override
     public String toString() {
@@ -60,7 +61,7 @@ public class BodyNode {
         }
 
         if (isNextPncAllowed()) {
-            log.debug("true: largest PNC has at least 1 activeBody");
+            //log.debug("true: largest PNC has at least 1 activeBody");
             return true;
         }
 
@@ -90,7 +91,7 @@ public class BodyNode {
 
         BodyNode smallestExtendableBodyNode = parentNode.getSmallestExtendableBodyNode();
         if (smallestExtendableBodyNode != null) {
-            //log.debug("smallestExtendableBodyNode: {}", smallestExtendableBodyNode);
+            log.debug("smallestExtendableBodyNode: {}", smallestExtendableBodyNode);
             if (smallestExtendableBodyNode.getBodyNodeId() <= bodyNodeId) {
                 log.debug("isExtendable true: smallestExtendableBodyNode: {} <= this: {}", smallestExtendableBodyNode.getBodyNodeId(), bodyNodeId);
                 return true;
@@ -111,7 +112,7 @@ public class BodyNode {
 
         ParentNodeConnection smallestPcnWithActiveBody = getSmallestPcnWithActiveBody();
         if (smallestPcnWithActiveBody != null) {
-            if (largeestActiveParentNodeConnection != null && largeestActiveParentNodeConnection.getActiveBodyCounter() > 0) {
+            if (largeestActiveParentNodeConnection != null && largeestActiveParentNodeConnection.isHasActiveOffspring()) {
                 return true;
             } else {
                 return false;
@@ -121,34 +122,69 @@ public class BodyNode {
         }
     }
 
-    public List<Body> generateBodiesForBodyNode(ScientificNumber factorLimit) {
+    public List<Body> generateBodiesForBodyNode(ScientificNumber valueLimit) {
         List<Body> generatedBodies = new ArrayList<>();
-        log.debug("generateBodiesForBodyNode {}, largeestActiveParentNodeConnection.getActiveBodyCounter(): {}", this, largeestActiveParentNodeConnection.getActiveBodyCounter());
+        log.debug("generateBodiesForBodyNode {}, largeestActiveParentNodeConnection.getActiveBodyCounter(): {}", this, largeestActiveParentNodeConnection.isHasActiveOffspring());
         if (isNextPncAllowed()) {
             log.debug("generatedBodies BEFORE {}", generatedBodies);
-            largeestActiveParentNodeConnection.attemptNextPnc(factorLimit, generatedBodies);
+            largeestActiveParentNodeConnection.attemptNextPnc(valueLimit, generatedBodies);
             log.debug("generatedBodies AFTER {}", generatedBodies);
         }
 
         ParentNodeConnection pnc = smallestActiveParentNodeConnection;
         while (pnc != null && pnc.getLimitBody() != null) {
-            //log.debug("pnc: {}", pnc);
-            pnc.generateBodies(factorLimit, generatedBodies);
+            log.debug("generateBodies pnc: {}", pnc);
+            pnc.generateBodies(valueLimit, generatedBodies);
             pnc = pnc.getNextPnc();
         }
 
-
+        log.debug("generatedBodies AFTER {}", generatedBodies);
         return generatedBodies;
     }
 
     private ParentNodeConnection getSmallestPcnWithActiveBody() {
         ParentNodeConnection walker = smallestActiveParentNodeConnection;
         while (walker != null) {
-            if (walker.getActiveBodyCounter() > 0) {
+            if (walker.isHasActiveOffspring()) {
                 return walker;
             }
             walker = walker.getNextPnc();
         }
         return null;
+    }
+
+    public List<ParentNodeConnection> GUIgetActivePncs() {
+        List<ParentNodeConnection> activePncs = new ArrayList<>();
+        if (smallestActiveParentNodeConnection == null) {
+            return activePncs;
+        }
+        ParentNodeConnection walker = smallestActiveParentNodeConnection;
+        while (walker != null) {
+            activePncs.add(walker);
+            if (walker == largeestActiveParentNodeConnection) break;
+            walker = walker.getNextPnc();
+        }
+        return activePncs;
+    }
+
+    public List<Body> GUIgetActiveBodies(){
+        List<Body> activeBodies = new ArrayList<>();
+        Body walker = smallestActiveBody;
+        while (walker != null) {
+            activeBodies.add(walker);
+            walker = walker.getNextActiveBody();
+        }
+        return activeBodies;
+    }
+
+    public ScientificNumber calculateJoiningValue() {
+        return  joiningParentBody.getValue().multiply(value);
+    }
+
+    public void deletePcnConnection(ParentNodeConnection parentNodeConnection) {
+        offSpringPncs.remove(parentNodeConnection);
+        if (offSpringPncs.isEmpty() && parentNode.getSmallestActiveBodyNode().equals(this)) {
+            parentNode.setSmallestActiveBodyNode(largerBodyNode);
+        }
     }
 }

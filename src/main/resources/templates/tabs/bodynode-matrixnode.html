@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="content">
+    <div th:id="'bodynode-bn-bar-' + ${matrixNodeIdx}" style="margin-bottom:8px;">
+        <button th:each="bn : ${bodyNodes}"
+                class="tab-btn"
+                th:attr="data-subtab=${bn.bodyNodeId}"
+                th:onclick="'loadBodyNodeTab(' + ${matrixNodeIdx} + ',' + ${bn.bodyNodeId} + ')'"
+                th:text="${bn.bodyNodeId}"></button>
+    </div>
+    <div th:id="'bodynode-detail-content-' + ${matrixNodeIdx}"></div>
+    <script th:inline="javascript">
+        var _mnIdx = /*[[${matrixNodeIdx}]]*/ 0;
+        var _initBnId = /*[[${activeBodyNodeId ?: -1}]]*/ -1;
+        var _firstBnId = /*[[${bodyNodes != null && !bodyNodes.isEmpty() ? bodyNodes[0].bodyNodeId : -1}]]*/ -1;
+        window.loadBodyNodeTab = function(matrixNodeIdx, bodyNodeId) {
+            var barId = 'bodynode-bn-bar-' + matrixNodeIdx;
+            document.querySelectorAll('#' + barId + ' .tab-btn').forEach(function(b) { b.classList.remove('active'); });
+            var btn = document.querySelector('#' + barId + ' .tab-btn[data-subtab="' + bodyNodeId + '"]');
+            if (btn) btn.classList.add('active');
+            fetch('/newcore/bodynode-detail?matrixNodeIdx=' + matrixNodeIdx + '&bodyNodeId=' + bodyNodeId)
+                .then(r => r.text())
+                .then(html => {
+                    var el = document.getElementById('bodynode-detail-content-' + matrixNodeIdx);
+                    el.innerHTML = html;
+                    el.querySelectorAll('script').forEach(function(s) { eval(s.textContent); });
+                });
+        };
+        var startBnId = (_initBnId >= 0) ? _initBnId : _firstBnId;
+        if (startBnId >= 0) window.loadBodyNodeTab(_mnIdx, startBnId);
+    </script>
+</div>
+</body>
+</html>

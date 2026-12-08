@@ -35,10 +35,12 @@ public class HcnGenerator implements Comparable<HcnGenerator> {
 
     public static void createHcnGeneratorsForBufferBodyMode() {
 
+        Body nextBody = TransitionNode.pollNextBody();
+        log.debug("nextBody: {}", nextBody);
         //Body.getBodyBuffer().get(0).matrixMaintainCheck();
-        lastHcnGenerator = new HcnGenerator(TransitionNode.getLastTransition().getSmallestActiveBody());
+        //lastHcnGenerator = new HcnGenerator(nextBody);
         //log.debug("lastHcnGenerator: {}", lastHcnGenerator);
-        TransitionNode.pollNextBody();
+
     }
 
     public static void createHcnGenerators(RecorderBody recorderBody) {

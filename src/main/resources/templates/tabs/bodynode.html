@@ -2,50 +2,28 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
 <div th:fragment="content">
-    <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 10px;">
-        <label>MatrixNode:
-            <select id="matrixNodeSelect" onchange="loadBodyNodeSelect()" style="font-family: monospace;">
-                <option th:each="node, iter : ${matrixChain}" th:value="${iter.index}"
-                        th:selected="${iter.index == activeMatrixNodeIdx}"
-                        th:text="${@newCoreController.matrixNodeLabel(node)}"></option>
-            </select>
-        </label>
-        <label>BodyNode:
-            <select id="bodyNodeSelect" onchange="loadBodyNodeDetail()" style="font-family: monospace;">
-                <option th:each="bn : ${activeBodyNodes}" th:value="${bn.bodyNodeId}"
-                        th:selected="${bn.bodyNodeId == activeBodyNodeId}"
-                        th:text="${bn.bodyNodeId + ' (v=' + bn.value + ' f=' + bn.factor + ')'}"></option>
-            </select>
-        </label>
+    <div id="bodynode-matrixnode-bar" style="margin-bottom:8px;">
+        <button th:each="node, iter : ${matrixChain}"
+                class="tab-btn"
+                th:attr="data-subtab=${iter.index}"
+                th:onclick="'loadMatrixNodeTab(' + ${iter.index} + ')'"
+                th:text="${node.GUItabName()}"></button>
     </div>
-    <div id="bodynode-detail"></div>
+    <div id="bodynode-subtab-content"></div>
     <script th:inline="javascript">
-        var matrixNodeBodyNodes = JSON.parse(/*[[${bodyNodesPerMatrixNode}]]*/ '[]');
-
-        window.loadBodyNodeSelect = function() {
-            var idx = parseInt(document.getElementById('matrixNodeSelect').value);
-            var select = document.getElementById('bodyNodeSelect');
-            select.innerHTML = '';
-            (matrixNodeBodyNodes[idx] || []).forEach(function(bn) {
-                var opt = document.createElement('option');
-                opt.value = bn.id;
-                opt.textContent = bn.id + ' (v=' + bn.value + ' f=' + bn.factor + ')';
-                select.appendChild(opt);
-            });
-            window.loadBodyNodeDetail();
-        };
-
-        window.loadBodyNodeDetail = function() {
-            var matrixIdx = document.getElementById('matrixNodeSelect').value;
-            var bodyNodeId = document.getElementById('bodyNodeSelect').value;
-            tabCache['bodynode'] = null;
-            fetch('/newcore/bodynode-detail?matrixNodeIdx=' + matrixIdx + '&bodyNodeId=' + bodyNodeId)
+        var initialMatrixNodeIdx = /*[[${activeMatrixNodeIdx ?: 0}]]*/ 0;
+        window.loadMatrixNodeTab = function(idx) {
+            document.querySelectorAll('#bodynode-matrixnode-bar .tab-btn').forEach(function(b) { b.classList.remove('active'); });
+            document.querySelector('#bodynode-matrixnode-bar .tab-btn[data-subtab="' + idx + '"]').classList.add('active');
+            fetch('/newcore/bodynode-matrixnode?matrixNodeIdx=' + idx)
                 .then(r => r.text())
-                .then(html => { document.getElementById('bodynode-detail').innerHTML = html; });
+                .then(html => {
+                    var el = document.getElementById('bodynode-subtab-content');
+                    el.innerHTML = html;
+                    el.querySelectorAll('script').forEach(function(s) { eval(s.textContent); });
+                });
         };
-
-        // load detail on initial render
-        window.loadBodyNodeDetail();
+        window.loadMatrixNodeTab(initialMatrixNodeIdx);
     </script>
 </div>
 </body>

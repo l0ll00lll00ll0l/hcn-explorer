@@ -3,26 +3,76 @@
 <body>
 <div th:fragment="content">
     <div th:if="${selectedBodyNode != null}">
-        <table class="level-table" style="width:auto; margin-bottom:10px;">
-            <thead><tr><th>Field</th><th>Value</th></tr></thead>
-            <tbody>
-                <tr><td>ID</td><td th:text="${selectedBodyNode.bodyNodeId}"></td></tr>
-                <tr><td>Value</td><td th:text="${selectedBodyNode.value}"></td></tr>
-                <tr><td>Factor</td><td th:text="${selectedBodyNode.factor}"></td></tr>
-            </tbody>
-        </table>
-        <div style="margin-bottom:4px;">Discarded Offsprings</div>
-        <table class="level-table">
-            <thead><tr><th>#</th><th>Body</th><th>Value</th><th>Factor</th></tr></thead>
-            <tbody>
-                <tr th:each="body, bIter : ${selectedBodyNode.discardedOffsprings}">
-                    <td th:text="${bIter.index}"></td>
-                    <td th:text="${@newCoreController.guiString(body)}"></td>
-                    <td th:text="${body.value}"></td>
-                    <td th:text="${body.factor}"></td>
-                </tr>
-            </tbody>
-        </table>
+        <div th:if="${matrixNode.nextBodyNode != null}" style="display:flex; gap:16px; margin-bottom:8px;">
+            <div th:text="'nextBodyNode: ' + ${matrixNode.nextBodyNode}"></div>
+            <div th:if="${matrixNode.nextBodyNode.nextActiveParentNodeConnection != null}"
+                 th:text="'nextActivePNC: ' + ${matrixNode.nextBodyNode.nextActiveParentNodeConnection.parentBodyProvider}"></div>
+            <div th:if="${matrixNode.nextBodyNode.joiningParentBody != null}"
+                 th:text="'joiningParentBody: ' + ${matrixNode.nextBodyNode.joiningParentBody}"></div>
+            <div th:if="${matrixNode.nextBodyNode.joiningParentBody != null}"
+                 th:text="'joiningValue: ' + ${matrixNode.nextBodyNode.calculateJoiningValue()}"></div>
+        </div>
+        <div style="display:flex; gap:16px; align-items:flex-start;">
+
+        <!-- Left: all bodies in this matrixNode -->
+        <div>
+            <table class="level-table">
+                <thead><tr><th>#</th><th>Body</th><th>Value</th><th>Factor</th></tr></thead>
+                <tbody>
+                    <tr th:each="body, bIter : ${matrixNode.allMatrixNodeBodies}">
+                        <td th:text="${bIter.index}"></td>
+                        <td th:text="${@newCoreController.guiString(body)}"></td>
+                        <td th:text="${body.value}"></td>
+                        <td th:text="${body.factor}"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Right: active PNCs for this bodyNode -->
+        <div>
+            <table class="level-table">
+                <thead>
+                    <tr>
+                        <th>Parent BN</th>
+                        <th>Limit Body</th>
+                        <th>Limit Value</th>
+                        <th>Limit Factor</th>
+                        <th>Has Active Offspring</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="pnc : ${selectedBodyNode.GUIgetActivePncs()}">
+                        <td th:text="${pnc.parentBodyProvider.bodyNodeId}"></td>
+                        <td th:text="${pnc.limitBody != null ? @newCoreController.guiString(pnc.limitBody) : ''}"></td>
+                        <td th:text="${pnc.limitBody != null ? pnc.limitBody.value : ''}"></td>
+                        <td th:text="${pnc.limitBody != null ? pnc.limitBody.factor : ''}"></td>
+                        <td th:text="${pnc.hasActiveOffspring}"></td>
+                    </tr>
+                </tbody>
+            </table>
+            <div th:if="${selectedBodyNode.nextActiveParentNodeConnection != null}" style="margin-top:8px;">
+                <div>NextActive PCN</div>
+                <div th:text="'parentProviderNode: ' + ${selectedBodyNode.nextActiveParentNodeConnection.parentBodyProvider}"></div>
+                <div th:if="${selectedBodyNode.nextActiveParentNodeConnection.joiningParentBody != null}">
+                    <div th:text="'joiningParentBody: ' + ${selectedBodyNode.nextActiveParentNodeConnection.joiningParentBody}"></div>
+                    <div th:text="'joiningValue: ' + ${selectedBodyNode.nextActiveParentNodeConnection.calculateJoiningValue()}"></div>
+                </div>
+            </div>
+            <table class="level-table" style="margin-top:8px;">
+                <thead><tr><th>#</th><th>Body</th><th>Value</th><th>Factor</th></tr></thead>
+                <tbody>
+                    <tr th:each="body, bIter : ${selectedBodyNode.GUIgetActiveBodies()}">
+                        <td th:text="${bIter.index}"></td>
+                        <td th:text="${@newCoreController.guiString(body)}"></td>
+                        <td th:text="${body.value}"></td>
+                        <td th:text="${body.factor}"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        </div>
     </div>
 </div>
 </body>
