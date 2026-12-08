@@ -211,7 +211,7 @@ public abstract class MatrixNode {
 
     public BodyNode getSmallestExtendableBodyNode() {
         BodyNode walker = smallestActiveBodyNode;
-        while (walker != null && !walker.isExtendableFromBottom()) {
+        while (walker != null && !walker.isExtendable()) {
             walker = walker.getLargerBodyNode();
         }
         return walker;

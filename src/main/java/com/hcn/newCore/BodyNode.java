@@ -52,31 +52,6 @@ public class BodyNode {
         return counter;
     }
 
-    public boolean isExtendableFromBottom() {
-
-        //log.debug("isExtendableFromBottom: {}", this);
-        if (parentNode.getPrevMatrixNode() == null) {
-            //log.debug("isExtendableFromBottom: {} Next MatrixNode is NULL");
-            return false;
-        }
-
-        if (isNextPncAllowed()) {
-            //log.debug("true: largest PNC has at least 1 activeBody");
-            return true;
-        }
-
-        ParentNodeConnection walker = largeestActiveParentNodeConnection;
-        //log.debug("walker: {}", walker);
-        while (walker != null) {
-            if (walker.isExtendable()) {
-                //log.debug("true: walker.isExtendable()");
-                return true;
-            }
-            walker = walker.getPrevPnc();
-        }
-        return false;
-    }
-
     public boolean isExtendable() {
 
         if (parentNode.getPrevMatrixNode() == null) {
@@ -89,16 +64,19 @@ public class BodyNode {
             return true;
         }
 
-        BodyNode smallestExtendableBodyNode = parentNode.getSmallestExtendableBodyNode();
-        if (smallestExtendableBodyNode != null) {
-            log.debug("smallestExtendableBodyNode: {}", smallestExtendableBodyNode);
-            if (smallestExtendableBodyNode.getBodyNodeId() <= bodyNodeId) {
-                log.debug("isExtendable true: smallestExtendableBodyNode: {} <= this: {}", smallestExtendableBodyNode.getBodyNodeId(), bodyNodeId);
+        ParentNodeConnection parentNodeConnection = smallestActiveParentNodeConnection;
+        while (parentNodeConnection != null) {
+            if (parentNodeConnection.isExtendable()) {
                 return true;
             }
+            parentNodeConnection = parentNodeConnection.getNextPnc();
         }
 
-        return false;
+        if (largeestActiveParentNodeConnection == null) {
+            return nextActiveParentNodeConnection.getPrevPnc().isHasActiveOffspring();
+        } else {
+            return largeestActiveParentNodeConnection.isHasActiveOffspring();
+        }
     }
 
     public boolean isNextPncAllowed() {
@@ -110,15 +88,14 @@ public class BodyNode {
             return false;
         }
 
-        ParentNodeConnection smallestPcnWithActiveBody = getSmallestPcnWithActiveBody();
-        if (smallestPcnWithActiveBody != null) {
-            if (largeestActiveParentNodeConnection != null && largeestActiveParentNodeConnection.isHasActiveOffspring()) {
-                return true;
-            } else {
-                return false;
-            }
-        } else {
+        if (nextActiveParentNodeConnection == null) {
             return true;
+        }
+
+        if (nextActiveParentNodeConnection.getPrevPnc().isHasActiveOffspring()) {
+            return true;
+        } else {
+            return false;
         }
     }
 

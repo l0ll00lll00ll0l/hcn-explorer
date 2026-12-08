@@ -118,7 +118,7 @@ public class ApiNode extends MatrixNode {
             provideNextBodyNode();
 
             transitionNode.smallestActiveBodyNode.setSmallestActiveParentNodeConnection(ParentNodeConnection.builder().localNode(transitionNode.smallestActiveBodyNode)
-                    .prevPnc(null).parentBodyProvider(smallestActiveBodyNode).limitBody(null).build());
+                    .prevPnc(null).parentBodyProvider(smallestActiveBodyNode).limitBody(null).hasActiveOffspring(true).build());
             smallestActiveBodyNode.getOffSpringPncs().add(transitionNode.smallestActiveBodyNode.getSmallestActiveParentNodeConnection());
             transitionNode.smallestActiveBodyNode.setLargeestActiveParentNodeConnection(transitionNode.smallestActiveBodyNode.getSmallestActiveParentNodeConnection());
             transitionNode.smallestActiveBodyNode.setNextActiveParentNodeConnection(null);

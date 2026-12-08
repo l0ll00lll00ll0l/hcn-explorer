@@ -14,6 +14,7 @@ public class Body implements Comparable<Body>{
 
     private static final List<Body> bodyBuffer = new ArrayList<>();
     public static List<Body> getBodyBuffer() {return bodyBuffer;}
+    public static void reset() { bodyBuffer.clear(); }
 
     private BodyNode bodyNode;
     private ScientificNumber value;

@@ -394,6 +394,7 @@ public class NewCoreController {
         com.hcn.newCore.interval.ReferenceInterval.reset();
         Matrix.reset();
         ActivityCenter.reset();
+        Body.reset();
         matrix = null;
         activeTab = "matrix";
         activeSubTab = null;
