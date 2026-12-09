@@ -8,6 +8,9 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.TreeSet;
 
 @Slf4j
 @Getter
@@ -116,5 +119,68 @@ public class Matrix {
     }
     public static int getLastInterval() {
         return ActiveInterval.getCurrentActiveInterval().getInterval();
+    }
+
+    public static TreeSet<Body> getAllMatrixNodeBodies(MatrixNode matrixNode) {
+        TreeSet<Body> allBodies = new TreeSet<>();
+        BodyNode activeBodyNode = matrixNode.getSmallestActiveBodyNode();
+        while (activeBodyNode != null) {
+            allBodies.addAll(activeBodyNode.GUIgetActiveBodies());
+            allBodies.addAll(activeBodyNode.getDiscardedOffsprings());
+            activeBodyNode = activeBodyNode.getLargerBodyNode();
+        }
+        return allBodies;
+    }
+
+    public static List<BodyNode> GUIgetActiveBodyNodes(MatrixNode matrixNode) {
+        List<BodyNode> activeBodyNodes = new ArrayList<>();
+        BodyNode walker = matrixNode.getSmallestActiveBodyNode();
+        while (walker != matrixNode.getLargestActiveBodyNode()) {
+            activeBodyNodes.add(walker);
+            walker = walker.getLargerBodyNode();
+        }
+        activeBodyNodes.add(matrixNode.getLargestActiveBodyNode());
+        return activeBodyNodes;
+    }
+
+    public static List<ParentNodeConnection> GUIgetActivePncs(BodyNode bodyNode) {
+        List<ParentNodeConnection> activePncs = new ArrayList<>();
+        if (bodyNode.getSmallestActiveParentNodeConnection() == null) {
+            return activePncs;
+        }
+        ParentNodeConnection walker = bodyNode.getSmallestActiveParentNodeConnection();
+        while (walker != null) {
+            activePncs.add(walker);
+            if (walker == bodyNode.getLargeestActiveParentNodeConnection()) break;
+            walker = walker.getNextPnc();
+        }
+        return activePncs;
+    }
+
+    public static List<ParentNodeConnection> GUIgetDeactivatedPncs(BodyNode bodyNode) {
+        List<ParentNodeConnection> deactivatedPncs = new ArrayList<>();
+        if (bodyNode.getFirstPnc() == null) {
+            return deactivatedPncs;
+        }
+        ParentNodeConnection walker = bodyNode.getFirstPnc();
+        if (bodyNode.getSmallestActiveParentNodeConnection() != null) {
+            if (bodyNode.getFirstPnc() == bodyNode.getSmallestActiveParentNodeConnection()) {
+                return deactivatedPncs;
+            } else {
+                while (walker != bodyNode.getSmallestActiveParentNodeConnection()) {
+                    deactivatedPncs.add(walker);
+                    walker = walker.getNextPnc();
+                }
+                return deactivatedPncs;
+            }
+        }
+        if (bodyNode.getNextActiveParentNodeConnection() != null && bodyNode.getNextActiveParentNodeConnection().equals(bodyNode.getFirstPnc())) {
+            return deactivatedPncs;
+        }
+        while (walker != null) {
+            deactivatedPncs.add(walker);
+            walker = walker.getNextPnc();
+        }
+        return deactivatedPncs;
     }
 }

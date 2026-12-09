@@ -180,10 +180,10 @@ public class NewCoreController {
 
                 for (MatrixNode node : chain) {
                     List<BodyNodeRow> rows = new ArrayList<>();
-                    List<BodyNode> activeNodes = node.GUIgetActiveBodyNodes();
+                    List<BodyNode> activeNodes = Matrix.GUIgetActiveBodyNodes(node);
                     for (BodyNode bn : activeNodes) {
                         List<PncRow> pncs = new ArrayList<>();
-                        List<ParentNodeConnection> activePncs = bn.GUIgetActivePncs();
+                        List<ParentNodeConnection> activePncs = Matrix.GUIgetActivePncs(bn);
                         for (ParentNodeConnection pnc : activePncs) {
                             pncs.add(0, new PncRow(pnc.getParentBodyProvider().getBodyNodeId(), pnc.getLimitBody() != null ? guiString(pnc.getLimitBody()) : "null", pnc.isHasActiveOffspring() ? "true" : "false", pnc.isExtendable() ? "#90ee90" : "#d0d0d0"));
                         }
@@ -197,7 +197,7 @@ public class NewCoreController {
                     List<PncRow> pncs = new ArrayList<>();
                     ParentNodeConnection nextActive = nextBodyNode.getNextActiveParentNodeConnection();
                     if (nextActive != null) {
-                        pncs.add(0, new PncRow(nextActive.getParentBodyProvider().getBodyNodeId(), nextBodyNode.getJoiningParentBody() != null ? nextBodyNode.calculateJoiningValue().toString() : "null", "", "white"));
+                        pncs.add(0, new PncRow(nextActive.getParentBodyProvider().getBodyNodeId(), nextActive.getJoiningParentBody() != null ? nextActive.calculateJoiningValue().toString() : "null", "", "white"));
                     }
                     rows.add(0, new BodyNodeRow(nextBodyNode.getBodyNodeId(), nextBodyNode.getValue().toString(), nextBodyNode.getFactor().toString(), pncs, nextBodyNode.getActiveOffspringCounter(), "white"));
                     bodyNodesPerNode.add(rows);

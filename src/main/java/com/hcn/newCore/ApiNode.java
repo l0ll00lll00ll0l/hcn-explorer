@@ -64,17 +64,8 @@ public class ApiNode extends MatrixNode {
 
     @Override
     protected boolean isParentBodyNodeIsSuitableForNextBodyNode(BodyNode parentCandidate) {
-        //log.debug("parentCandidate: {} , nextBodyNode: {}", parentCandidate.getBodyNode().getBodyNodeId(), nextBodyNode.getBodyNodeId());
         return parentCandidate.getBodyNodeId() >= nextBodyNode.getBodyNodeId();
     }
-
-    @Override
-    public boolean isBodySuitableForBodyNode(Body previousParentBody, BodyNode bodyNode) {
-        //log.debug("previousParentBody: {}, bodyNode: {}",previousParentBody, bodyNode);
-        if (previousParentBody.getBodyNode().getBodyNodeId() < bodyNode.getBodyNodeId()) return false;
-        return true;
-    }
-
 
     public void create() {
         prevMatrixNode = lastApiNode;
@@ -100,9 +91,9 @@ public class ApiNode extends MatrixNode {
             transitionNode.smallestActiveBodyNode.setLargeestActiveParentNodeConnection(pnc);
             if (transitionNode.smallestActiveBodyNode.getNextActiveParentNodeConnection() != null) {
                 transitionNode.smallestActiveBodyNode.getNextActiveParentNodeConnection().getParentBodyProvider().getOffSpringPncs().remove(transitionNode.smallestActiveBodyNode.getNextActiveParentNodeConnection());
+                transitionNode.smallestActiveBodyNode.getNextActiveParentNodeConnection().setJoiningParentBody(null);
                 transitionNode.smallestActiveBodyNode.setNextActiveParentNodeConnection(null);
             }
-            transitionNode.smallestActiveBodyNode.setJoiningParentBody(null);
             valueLimit = transitionNode.getValueLimit().divide(transitionNode.getSmallestActiveBodyNode().getValue());
             limitBody = transitionNode.getLimitBody();
             nextMatrixNode.limitBody = nextMatrixNode.getSmallestActiveBodyNode().getSmallestActiveParentNodeConnection().createBody(limitBody);

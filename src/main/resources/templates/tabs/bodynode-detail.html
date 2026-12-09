@@ -3,15 +3,6 @@
 <body>
 <div th:fragment="content">
     <div th:if="${selectedBodyNode != null}">
-        <div th:if="${matrixNode.nextBodyNode != null}" style="display:flex; gap:16px; margin-bottom:8px;">
-            <div th:text="'nextBodyNode: ' + ${matrixNode.nextBodyNode}"></div>
-            <div th:if="${matrixNode.nextBodyNode.nextActiveParentNodeConnection != null}"
-                 th:text="'nextActivePNC: ' + ${matrixNode.nextBodyNode.nextActiveParentNodeConnection.parentBodyProvider}"></div>
-            <div th:if="${matrixNode.nextBodyNode.joiningParentBody != null}"
-                 th:text="'joiningParentBody: ' + ${matrixNode.nextBodyNode.joiningParentBody}"></div>
-            <div th:if="${matrixNode.nextBodyNode.joiningParentBody != null}"
-                 th:text="'joiningValue: ' + ${matrixNode.nextBodyNode.calculateJoiningValue()}"></div>
-        </div>
         <div style="display:flex; gap:16px; align-items:flex-start;">
 
         <!-- Left: all bodies in this matrixNode -->
@@ -19,7 +10,7 @@
             <table class="level-table">
                 <thead><tr><th>#</th><th>Body</th><th>Value</th><th>Factor</th></tr></thead>
                 <tbody>
-                    <tr th:each="body, bIter : ${matrixNode.allMatrixNodeBodies}">
+                    <tr th:each="body, bIter : ${T(com.hcn.newCore.Matrix).getAllMatrixNodeBodies(matrixNode)}">
                         <td th:text="${bIter.index}"></td>
                         <td th:text="${@newCoreController.guiString(body)}"></td>
                         <td th:text="${body.value}"></td>
@@ -34,47 +25,44 @@
             <table class="level-table">
                 <thead>
                     <tr>
-                        <th>Parent BN</th>
+                        <th>#</th>
                         <th>Limit Body</th>
-                        <th>Limit Value</th>
-                        <th>Limit Factor</th>
+                        <th>Value</th>
+                        <th>Factor</th>
                         <th>Has Active Offspring</th>
+                        <th>Next Parent</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr th:each="pnc : ${selectedBodyNode.GUIgetDeactivatedPncs()}" style="background:#d0d0d0;">
+                    <tr th:each="pnc : ${T(com.hcn.newCore.Matrix).GUIgetDeactivatedPncs(selectedBodyNode)}" style="background:#d0d0d0;">
                         <td th:text="${pnc.parentBodyProvider.bodyNodeId}"></td>
                         <td th:text="${pnc.limitBody != null ? @newCoreController.guiString(pnc.limitBody) : ''}"></td>
                         <td th:text="${pnc.limitBody != null ? pnc.limitBody.value : ''}"></td>
                         <td th:text="${pnc.limitBody != null ? pnc.limitBody.factor : ''}"></td>
                         <td th:text="${pnc.hasActiveOffspring}"></td>
+                        <td th:text="${pnc.limitBody != null ? (pnc.limitBody.parent.nextActiveBody != null ? '✓' : '✗') : ''}"></td>
                     </tr>
-                    <th:block th:each="pnc : ${selectedBodyNode.GUIgetActivePncs()}">
+                    <th:block th:each="pnc : ${T(com.hcn.newCore.Matrix).GUIgetActivePncs(selectedBodyNode)}">
                         <tr style="background:#90ee90;">
                             <td th:text="${pnc.parentBodyProvider.bodyNodeId}"></td>
                             <td th:text="${pnc.limitBody != null ? @newCoreController.guiString(pnc.limitBody) : ''}"></td>
                             <td th:text="${pnc.limitBody != null ? pnc.limitBody.value : ''}"></td>
                             <td th:text="${pnc.limitBody != null ? pnc.limitBody.factor : ''}"></td>
                             <td th:text="${pnc.hasActiveOffspring}"></td>
+                            <td th:text="${pnc.limitBody != null ? (pnc.limitBody.parent.nextActiveBody != null ? '✓' : '✗') : ''}"></td>
                         </tr>
                     </th:block>
-                    <tr th:if="${selectedBodyNode.nextActiveParentNodeConnection != null}" style="background:#add8e6;">
+                    <tr th:if="${selectedBodyNode.nextActiveParentNodeConnection != null}"
+                        th:style="'background:' + (${selectedBodyNode.nextPncAllowed} ? '#add8e6' : '#e53935') + ';'">
                         <td th:text="${selectedBodyNode.nextActiveParentNodeConnection.parentBodyProvider.bodyNodeId}"></td>
-                        <td th:text="${selectedBodyNode.nextActiveParentNodeConnection.limitBody != null ? @newCoreController.guiString(selectedBodyNode.nextActiveParentNodeConnection.limitBody) : ''}"></td>
-                        <td th:text="${selectedBodyNode.nextActiveParentNodeConnection.limitBody != null ? selectedBodyNode.nextActiveParentNodeConnection.limitBody.value : ''}"></td>
-                        <td th:text="${selectedBodyNode.nextActiveParentNodeConnection.limitBody != null ? selectedBodyNode.nextActiveParentNodeConnection.limitBody.factor : ''}"></td>
-                        <td th:text="${selectedBodyNode.nextActiveParentNodeConnection.hasActiveOffspring}"></td>
+                        <td th:text="${selectedBodyNode.nextActiveParentNodeConnection.joiningParentBody != null ? @newCoreController.guiString(selectedBodyNode.nextActiveParentNodeConnection.joiningParentBody) : ''}"></td>
+                        <td th:text="${selectedBodyNode.nextActiveParentNodeConnection.joiningParentBody != null ? selectedBodyNode.nextActiveParentNodeConnection.calculateJoiningValue() : ''}"></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
                     </tr>
                 </tbody>
             </table>
-            <div th:if="${selectedBodyNode.nextActiveParentNodeConnection != null}" style="margin-top:8px;">
-                <div>NextActive PCN</div>
-                <div th:text="'parentProviderNode: ' + ${selectedBodyNode.nextActiveParentNodeConnection.parentBodyProvider}"></div>
-                <div th:if="${selectedBodyNode.nextActiveParentNodeConnection.joiningParentBody != null}">
-                    <div th:text="'joiningParentBody: ' + ${selectedBodyNode.nextActiveParentNodeConnection.joiningParentBody}"></div>
-                    <div th:text="'joiningValue: ' + ${selectedBodyNode.nextActiveParentNodeConnection.calculateJoiningValue()}"></div>
-                </div>
-            </div>
             <table class="level-table" style="margin-top:8px;">
                 <thead><tr><th>#</th><th>Body</th><th>Value</th><th>Factor</th></tr></thead>
                 <tbody>

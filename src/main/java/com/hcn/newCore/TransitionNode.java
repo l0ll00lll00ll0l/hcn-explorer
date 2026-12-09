@@ -172,11 +172,4 @@ public class TransitionNode extends MatrixNode{
     protected boolean isParentBodyNodeIsSuitableForNextBodyNode(BodyNode parentCandidate) {
         return !(prevMatrixNode instanceof ApiNode) || parentCandidate.getBodyNodeId() >= transitionFrom;
     }
-
-    @Override
-    public boolean isBodySuitableForBodyNode(Body previousParentBody, BodyNode bodyNode) {
-        //log.debug("previousParentBody: {}, bodyNode: {}",previousParentBody, bodyNode);
-        return true;
-    }
-
 }
