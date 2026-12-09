@@ -12,8 +12,9 @@ import java.util.List;
 @Getter @Setter @Builder @Slf4j
 public class Body implements Comparable<Body>{
 
-    private static final List<Body> bodyBuffer = new ArrayList<>();
+    private static List<Body> bodyBuffer = new ArrayList<>();
     public static List<Body> getBodyBuffer() {return bodyBuffer;}
+    public static void setBodyBuffer(List<Body> newBodyBuffer) {bodyBuffer = newBodyBuffer;}
     public static void reset() { bodyBuffer.clear(); }
 
     private BodyNode bodyNode;

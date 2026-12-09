@@ -31,18 +31,15 @@ public class ParentNodeConnection {
 
     public void attemptNextPnc(ScientificNumber valueLimit, List<Body> generatedBodies) {
         if (localNode.getNextActiveParentNodeConnection() == null) {
-            //log.debug("create nextPnc, parentBodyProvider.getLargerBodyNode(): {}", parentBodyProvider.getLargerBodyNode());
             if (parentBodyProvider.getLargerBodyNode() != null) {
                 localNode.setNextActiveParentNodeConnection(ParentNodeConnection.builder().localNode(localNode)
                         .parentBodyProvider(parentBodyProvider.getLargerBodyNode()).prevPnc(this).build());
                 parentBodyProvider.getLargerBodyNode().getOffSpringPncs().add(localNode.getNextActiveParentNodeConnection());
-                //log.debug(" - pnc: {}, ", localNode.getNextActiveParentNodeConnection());
             }
         }
 
         if (localNode.getNextActiveParentNodeConnection() != null) {
             if (localNode.getNextActiveParentNodeConnection().joiningParentBody == null) {
-                //log.debug("  getSmallestActiveBody: {}", localNode.getNextActiveParentNodeConnection().parentBodyProvider.getSmallestActiveBody());
                 if (localNode.getNextActiveParentNodeConnection().parentBodyProvider.getSmallestActiveBody() != null) {
                     localNode.getNextActiveParentNodeConnection().joiningParentBody = localNode.getNextActiveParentNodeConnection().parentBodyProvider.getSmallestActiveBody();
                 }
@@ -50,14 +47,12 @@ public class ParentNodeConnection {
 
             if (localNode.getNextActiveParentNodeConnection().joiningParentBody != null) {
                 ScientificNumber joiningValue = localNode.getNextActiveParentNodeConnection().calculateJoiningValue();
-                //log.debug("  joiningValue: {} valueLimit: {}", joiningValue, valueLimit);
                 if (joiningValue.isNotBiggerThan(valueLimit)) {
                     nextPnc = localNode.getNextActiveParentNodeConnection();
                     localNode.setNextActiveParentNodeConnection(null);
                     nextPnc.createBody(nextPnc.parentBodyProvider.getSmallestActiveBody());
                     localNode.setLargeestActiveParentNodeConnection(nextPnc);
                     generatedBodies.add(nextPnc.limitBody);
-                    log.debug("  created body: {}", nextPnc.limitBody);
                     nextPnc.attemptNextPnc(valueLimit, generatedBodies);
                 }
             }
@@ -69,19 +64,13 @@ public class ParentNodeConnection {
     }
 
     public void generateBodies(ScientificNumber valueLimit, List<Body> generatedBodies) {
-        log.debug("generateBodies, valueLimit: {}, pnc: {}", valueLimit, this);
         if (limitBody != null) {
-            log.debug("  limitBody: {}", limitBody);
             if (limitBody.getParent().getNextActiveBody() != null) {
-                log.debug("  getNextActiveBody: {}", limitBody.getParent().getNextActiveBody());
                 Body parentBody = limitBody.getParent().getNextActiveBody();
                 ScientificNumber extensionLimit = valueLimit.divide(localNode.getValue());
-                //log.debug("  extensionLimit: {}", extensionLimit);
-
                 while (parentBody != null && parentBody.getValue().isNotBiggerThan(extensionLimit)) {
                     generatedBodies.add(createBody(parentBody));
                     parentBody = parentBody.getNextActiveBody();
-                    //log.debug("  added: {}", extensionLimit);
                 }
             } else {
                 if (!parentBodyProvider.isExtendable()) {
@@ -92,34 +81,12 @@ public class ParentNodeConnection {
                         log.error("THIS SHOULD NOOOOT HAPPEN I RECKON {}", this);
                     }
                 }
-                /*
-                log.debug("NOOOOOOOOOOOOOOOOOOOOOOOOOOOW {}", parentBodyProvider.isExtendable());
-                if (!parentBodyProvider.isExtendable()) {
-                    log.debug("NOOOOOOOOOOOOOOOOOOOOOOOOOOOW");
-                    if (localNode.getSmallestActiveParentNodeConnection().equals(this)) {
-                        localNode.setSmallestActiveParentNodeConnection(nextPnc);
-                        parentBodyProvider.deletePcnConnection(this);
-                    } else {
-                        log.error("THIS SHOULD NOOOOT HAPPEN I RECKON {}", this);
-                    }
-                }
-
-                 */
             }
         }
     }
 
     public boolean isExtendable() {
-
-        if (limitBody != null) {
-            if (limitBody.getParent().getNextActiveBody() == null) {
-                if (!parentBodyProvider.isExtendable()) {
-                    return false;
-                }
-            }
-            //return parentBodyProvider.isExtendable();
-        }
-        return true;
+        return limitBody == null || limitBody.getParent().getNextActiveBody() != null || parentBodyProvider.isExtendable();
     }
 
     public Body createBody(Body parentBody) {

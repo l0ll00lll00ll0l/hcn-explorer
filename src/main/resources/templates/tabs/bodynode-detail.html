@@ -42,12 +42,28 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr th:each="pnc : ${selectedBodyNode.GUIgetActivePncs()}">
+                    <tr th:each="pnc : ${selectedBodyNode.GUIgetDeactivatedPncs()}" style="background:#d0d0d0;">
                         <td th:text="${pnc.parentBodyProvider.bodyNodeId}"></td>
                         <td th:text="${pnc.limitBody != null ? @newCoreController.guiString(pnc.limitBody) : ''}"></td>
                         <td th:text="${pnc.limitBody != null ? pnc.limitBody.value : ''}"></td>
                         <td th:text="${pnc.limitBody != null ? pnc.limitBody.factor : ''}"></td>
                         <td th:text="${pnc.hasActiveOffspring}"></td>
+                    </tr>
+                    <th:block th:each="pnc : ${selectedBodyNode.GUIgetActivePncs()}">
+                        <tr style="background:#90ee90;">
+                            <td th:text="${pnc.parentBodyProvider.bodyNodeId}"></td>
+                            <td th:text="${pnc.limitBody != null ? @newCoreController.guiString(pnc.limitBody) : ''}"></td>
+                            <td th:text="${pnc.limitBody != null ? pnc.limitBody.value : ''}"></td>
+                            <td th:text="${pnc.limitBody != null ? pnc.limitBody.factor : ''}"></td>
+                            <td th:text="${pnc.hasActiveOffspring}"></td>
+                        </tr>
+                    </th:block>
+                    <tr th:if="${selectedBodyNode.nextActiveParentNodeConnection != null}" style="background:#add8e6;">
+                        <td th:text="${selectedBodyNode.nextActiveParentNodeConnection.parentBodyProvider.bodyNodeId}"></td>
+                        <td th:text="${selectedBodyNode.nextActiveParentNodeConnection.limitBody != null ? @newCoreController.guiString(selectedBodyNode.nextActiveParentNodeConnection.limitBody) : ''}"></td>
+                        <td th:text="${selectedBodyNode.nextActiveParentNodeConnection.limitBody != null ? selectedBodyNode.nextActiveParentNodeConnection.limitBody.value : ''}"></td>
+                        <td th:text="${selectedBodyNode.nextActiveParentNodeConnection.limitBody != null ? selectedBodyNode.nextActiveParentNodeConnection.limitBody.factor : ''}"></td>
+                        <td th:text="${selectedBodyNode.nextActiveParentNodeConnection.hasActiveOffspring}"></td>
                     </tr>
                 </tbody>
             </table>
