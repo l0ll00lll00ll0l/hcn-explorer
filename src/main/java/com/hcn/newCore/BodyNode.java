@@ -101,16 +101,6 @@ public class BodyNode {
         return null;
     }
 
-    public List<Body> GUIgetActiveBodies(){
-        List<Body> activeBodies = new ArrayList<>();
-        Body walker = smallestActiveBody;
-        while (walker != null) {
-            activeBodies.add(walker);
-            walker = walker.getNextActiveBody();
-        }
-        return activeBodies;
-    }
-
     public void deletePcnConnection(ParentNodeConnection parentNodeConnection) {
         offSpringPncs.remove(parentNodeConnection);
         if (offSpringPncs.isEmpty() && parentNode.getSmallestActiveBodyNode().equals(this)) {

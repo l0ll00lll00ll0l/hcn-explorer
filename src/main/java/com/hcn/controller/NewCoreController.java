@@ -373,6 +373,7 @@ public class NewCoreController {
         if (!ActivityCenter.isProving()) {
             ActivityCenter.setProving(true);
             dbCacheService.clear();
+            Matrix.resetGUICache();
             new Thread(() -> matrix.proveNextLapi(count)).start();
         }
         return "{\"started\":true}";

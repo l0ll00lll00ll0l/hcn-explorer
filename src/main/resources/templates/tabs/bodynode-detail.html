@@ -10,7 +10,9 @@
             <table class="level-table">
                 <thead><tr><th>#</th><th>Body</th><th>Value</th><th>Factor</th></tr></thead>
                 <tbody>
-                    <tr th:each="body, bIter : ${T(com.hcn.newCore.Matrix).getAllMatrixNodeBodies(matrixNode)}">
+                    <tr th:each="body, bIter : ${T(com.hcn.newCore.Matrix).GUIgetBodyNodeLeftPanelBodies(selectedBodyNode)}"
+                        th:style="${body.bodyNode == selectedBodyNode} ? ('background:' + (${body.nextActiveBody != null or body == selectedBodyNode.largestActiveBody} ? '#90ee90' : '#d0d0d0')) : ''">
+
                         <td th:text="${bIter.index}"></td>
                         <td th:text="${@newCoreController.guiString(body)}"></td>
                         <td th:text="${body.value}"></td>
@@ -66,7 +68,8 @@
             <table class="level-table" style="margin-top:8px;">
                 <thead><tr><th>#</th><th>Body</th><th>Value</th><th>Factor</th></tr></thead>
                 <tbody>
-                    <tr th:each="body, bIter : ${selectedBodyNode.GUIgetActiveBodies()}">
+                    <tr th:each="body, bIter : ${T(com.hcn.newCore.Matrix).GUIgetBodyNodeRightPanelBodies(selectedBodyNode)}"
+                        th:style="'background:' + (${body.nextActiveBody != null or body == selectedBodyNode.largestActiveBody} ? '#90ee90' : '#d0d0d0') + ';'">
                         <td th:text="${bIter.index}"></td>
                         <td th:text="${@newCoreController.guiString(body)}"></td>
                         <td th:text="${body.value}"></td>
