@@ -9,7 +9,6 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.TreeSet;
 
@@ -20,8 +19,7 @@ import java.util.TreeSet;
 public class Matrix {
 
     private static ScientificNumber targetValue;
-    private static final HashMap<MatrixNode, TreeSet<Body>> matrixNodeActiveBodies = new HashMap<>();
-    private static final HashMap<MatrixNode, HashMap<BodyNode, TreeSet<Body>>> bodyNodeActiveBodies = new HashMap<>();
+
 
     public static void reset() {
         targetValue = null;
@@ -30,8 +28,6 @@ public class Matrix {
     }
 
     public static void resetGUICache() {
-        matrixNodeActiveBodies.clear();
-        bodyNodeActiveBodies.clear();
     }
     private int lowestProvedLapiWithinInterval;
     private int provedCount;
@@ -143,32 +139,23 @@ public class Matrix {
     }
 
     public static TreeSet<Body> GUIgetActiveBodies(BodyNode bodyNode) {
-        if (!bodyNodeActiveBodies.containsKey(bodyNode.getParentNode())) {
-            bodyNodeActiveBodies.put(bodyNode.getParentNode(), new HashMap<>());
+        TreeSet<Body> result = new TreeSet<>();
+        Body walker = bodyNode.getSmallestActiveBody();
+        while (walker != null) {
+            result.add(walker);
+            walker = walker.getNextActiveBody();
         }
-
-        if (!bodyNodeActiveBodies.get(bodyNode.getParentNode()).containsKey(bodyNode)) {
-            bodyNodeActiveBodies.get(bodyNode.getParentNode()).put(bodyNode, new TreeSet<>());
-            Body walker = bodyNode.getSmallestActiveBody();
-            while (walker != null) {
-                bodyNodeActiveBodies.get(bodyNode.getParentNode()).get(bodyNode).add(walker);
-                walker = walker.getNextActiveBody();
-            }
-        }
-
-        return bodyNodeActiveBodies.get(bodyNode.getParentNode()).get(bodyNode);
+        return result;
     }
 
     public static TreeSet<Body> getAllMatrixNodeBodies(MatrixNode matrixNode) {
-        if (!matrixNodeActiveBodies.containsKey(matrixNode)) {
-            matrixNodeActiveBodies.put(matrixNode,  new TreeSet<>());
-            BodyNode activeBodyNode = matrixNode.getSmallestActiveBodyNode();
-            while (activeBodyNode != null) {
-                matrixNodeActiveBodies.get(matrixNode).addAll(GUIgetActiveBodies(activeBodyNode));
-                activeBodyNode = activeBodyNode.getLargerBodyNode();
-            }
+        TreeSet<Body> result = new TreeSet<>();
+        BodyNode activeBodyNode = matrixNode.getSmallestActiveBodyNode();
+        while (activeBodyNode != null) {
+            result.addAll(GUIgetActiveBodies(activeBodyNode));
+            activeBodyNode = activeBodyNode.getLargerBodyNode();
         }
-        return matrixNodeActiveBodies.get(matrixNode);
+        return result;
     }
 
     public static List<BodyNode> GUIgetActiveBodyNodes(MatrixNode matrixNode) {

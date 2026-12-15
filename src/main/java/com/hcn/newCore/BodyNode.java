@@ -6,8 +6,8 @@ import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 @Getter
 @Setter
@@ -55,9 +55,11 @@ public class BodyNode {
     public boolean isExtendable() {
         if (parentNode.getPrevMatrixNode() == null) {return false;}
         if (parentNode.getSmallestActiveBodyNode().bodyNodeId > bodyNodeId) {return false;}
-        if (isNextPncAllowed()) {
-            return true;
-        }
+
+        Optional<ScientificNumber> extensionLimit = getExtensionLimit();
+        if (extensionLimit.isPresent() && parentNode.getValueLimit().isBiggerThan(extensionLimit.get())) {return false;}
+
+        if (isNextPncAllowed()) {return true;}
 
         ParentNodeConnection parentNodeConnection = smallestActiveParentNodeConnection;
         while (parentNodeConnection != null) {
@@ -66,6 +68,13 @@ public class BodyNode {
         }
 
         return nextActiveParentNodeConnection.getPrevPnc().isExtendable();
+    }
+
+    public Optional<ScientificNumber> getExtensionLimit() {
+        if (largestActiveBody != null && largestActiveBody.getParent() != null && largerBodyNode != null) {
+            return Optional.of(largestActiveBody.getParent().getValue().multiply(largerBodyNode.value));
+        }
+        return Optional.empty();
     }
 
     public boolean isNextPncAllowed() {
@@ -88,17 +97,6 @@ public class BodyNode {
             pnc = pnc.getNextPnc();
         }
         return generatedBodies;
-    }
-
-    private ParentNodeConnection getSmallestPcnWithActiveBody() {
-        ParentNodeConnection walker = smallestActiveParentNodeConnection;
-        while (walker != null) {
-            if (walker.isHasActiveOffspring()) {
-                return walker;
-            }
-            walker = walker.getNextPnc();
-        }
-        return null;
     }
 
     public void deletePcnConnection(ParentNodeConnection parentNodeConnection) {

@@ -77,6 +77,7 @@ public class ApiNode extends MatrixNode {
         lastApiNode = this;
 
         if (transitionNode.getSmallestActiveBodyNode().getBodyNodeId() == firstPrime.getIndex()) {
+            //log.info("ApiNode with index {} created", firstPrime.getIndex());
             smallestActiveBodyNode = transitionNode.releaseSmallestActiveBodyNodeForApiNodeCreation();
             smallestActiveBodyNode.setParentNode(this);
             smallestActiveBodyNode.setBodyNodeId(transitionNode.getTransitionTo());

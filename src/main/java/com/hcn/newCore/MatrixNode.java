@@ -54,27 +54,32 @@ public abstract class MatrixNode {
         }
 
         for (Body generatedBody : generatedBodies) {
+
             if (generatedBody.getFactor().isBiggerThan(limitBody.getFactor())) {
+
                 if (generatedBody.getBodyNode().getSmallestActiveBody() == null) {
                     generatedBody.getBodyNode().setSmallestActiveBody(generatedBody);
                     generatedBody.getBodyNode().setLargestActiveBody(generatedBody);
+                    //log.info("New Recorder: {}", generatedBody);
                 } else {
+                    //log.info("Recorder: {}, prev: {}", generatedBody, generatedBody.getBodyNode().getLargestActiveBody());
                     generatedBody.getBodyNode().getLargestActiveBody().setNextActiveBody(generatedBody);
                     generatedBody.getBodyNode().setLargestActiveBody(generatedBody);
                 }
                 generatedBody.getParentNodeConnection().setHasActiveOffspring(true);
                 limitBody = generatedBody;
             } else {
+                //log.info("Not Recorder: {} limit: {}", generatedBody, limitBody.getFactor());
                 generatedBody.getBodyNode().getDiscardedOffsprings().add(generatedBody);
-                if (generatedBody.getBodyNode().isExtendable()) {
-                    log.info("bodyNode {} is not extendable", generatedBody.getBodyNode());
+                //if (generatedBody.getBodyNode().isExtendable()) {
+                    //log.info("bodyNode {} is not extendable", generatedBody.getBodyNode());
                     /*
                     if (nextPnc != null) {
                         nextPnc.getParentBodyProvider().getOffSpringPncs().remove(nextPnc);
                         nextPnc = null;
                     }
                      */
-                }
+                //}
             }
         }
         if (this.equals(ApiNode.getLastApiNode())) {
@@ -109,6 +114,13 @@ public abstract class MatrixNode {
                     }
                     break;
                 } else {
+                    //TODO
+                    /*
+                    if (smallestSuitableBodyProvider.getOffSpringPncs().isEmpty()) {
+                        smallestSuitableBodyProvider.getParentNode().setSmallestActiveBodyNode(smallestSuitableBodyProvider.getLargerBodyNode());
+                    }
+
+                     */
                     smallestSuitableBodyProvider = smallestSuitableBodyProvider.getLargerBodyNode();
                 }
             }

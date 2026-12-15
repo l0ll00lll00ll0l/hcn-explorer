@@ -102,6 +102,7 @@ public class TransitionNode extends MatrixNode{
     }
 
     public BodyNode releaseSmallestActiveBodyNodeForApiNodeCreation() {
+        log.debug("releaseSmallestActiveBodyNodeForApiNodeCreation: {}", this);
         BodyNode releasedNode = smallestActiveBodyNode;
 
         if (largestActiveBodyNode.equals(smallestActiveBodyNode)) {
@@ -120,35 +121,41 @@ public class TransitionNode extends MatrixNode{
 
     @Override
     protected void createNextBodyNode() {
+        log.debug("createNextBodyNode: (TransitionNode) {}", this);
         if (nextMatrixNode == null) {
             lastPrime = lastPrime.calculateNextPrimeIfNeeded();
         } else {
 
         }
-        ScientificNumber valueMultiplier = updateBodyNodeValueAndFactorWithLastPrime();
+        updateBodyNodeValueAndFactorWithLastPrime();
         provideNextBodyNode();
-        valueLimit = valueLimit.multiply(valueMultiplier);
     }
 
-    private ScientificNumber updateBodyNodeValueAndFactorWithLastPrime() {
+    private void updateBodyNodeValueAndFactorWithLastPrime() {
         ScientificNumber valueMultiplier = new ScientificNumber(Math.pow(lastPrime.getIntValue(), transitionTo), 0);
         ScientificNumber factorMultiplier = new ScientificNumber(transitionTo + 1, 0);
+        log.debug("valueMultiplier: {}, lfactorMultiplier: {}", valueMultiplier, factorMultiplier);
         BodyNode bodyNodeToRecalculateValues = smallestActiveBodyNode;
         while (bodyNodeToRecalculateValues != null) {
+            log.debug("bodyNodeToRecalculateValues BEF: {}, {}", bodyNodeToRecalculateValues.getValue(), bodyNodeToRecalculateValues.getFactor());
             bodyNodeToRecalculateValues.setValue(bodyNodeToRecalculateValues.getValue().multiply(valueMultiplier));
             bodyNodeToRecalculateValues.setFactor(bodyNodeToRecalculateValues.getFactor().multiply(factorMultiplier));
+            log.debug("bodyNodeToRecalculateValues AFT: {}, {}", bodyNodeToRecalculateValues.getValue(), bodyNodeToRecalculateValues.getFactor());
             bodyNodeToRecalculateValues = bodyNodeToRecalculateValues.getLargerBodyNode();
         }
-        return valueMultiplier;
+        valueLimit = valueLimit.multiply(valueMultiplier);
     }
 
     private void updateBodyNodeValueAndFactorWithoutFirstPrime() {
         ScientificNumber valueExcluded = new ScientificNumber(Math.pow(firstPrime.getIntValue(), transitionFrom), 0);
         ScientificNumber factorExcluded = new ScientificNumber(transitionFrom + 1, 0);
+        log.debug("valueExcluded: {}, lfactorMultiplier: {}", valueExcluded, factorExcluded);
         BodyNode bodyNodeToRecalculateValues = smallestActiveBodyNode;
         while (bodyNodeToRecalculateValues != null) {
+            log.debug("bodyNodeToRecalculateValues BEF: {}, {}", bodyNodeToRecalculateValues.getValue(), bodyNodeToRecalculateValues.getFactor());
             bodyNodeToRecalculateValues.setValue(bodyNodeToRecalculateValues.getValue().divide(valueExcluded));
             bodyNodeToRecalculateValues.setFactor(bodyNodeToRecalculateValues.getFactor().divide(factorExcluded));
+            log.debug("bodyNodeToRecalculateValues AFT: {}, {}", bodyNodeToRecalculateValues.getValue(), bodyNodeToRecalculateValues.getFactor());
             bodyNodeToRecalculateValues = bodyNodeToRecalculateValues.getLargerBodyNode();
         }
     }
@@ -157,9 +164,10 @@ public class TransitionNode extends MatrixNode{
     protected void provideNextBodyNode() {
         largestActiveBodyNode = nextBodyNode;
         nextBodyNode = BodyNode.builder().parentNode(this).bodyNodeId(largestActiveBodyNode.getBodyNodeId() + 1).smallerBodyNode(largestActiveBodyNode)
-                .value(largestActiveBodyNode.getValue().multiply(lastPrime.getValueMultiplier())).smallerBodyNode(largestActiveBodyNode)
+                .value(largestActiveBodyNode.getValue().multiply(lastPrime.getValue())).smallerBodyNode(largestActiveBodyNode)
                 .factor(largestActiveBodyNode.getFactor().multiply(new ScientificNumber((double) (transitionFrom + 1) / (transitionTo + 1), 0)))
                 .build();
+        log.debug("largestActiveBodyNode.getValue(): {}, lastPrime.getValue(): {}", largestActiveBodyNode.getValue(), lastPrime.getValue());
         largestActiveBodyNode.setLargerBodyNode(nextBodyNode);
     }
 
