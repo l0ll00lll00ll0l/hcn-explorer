@@ -52,7 +52,11 @@ public class ParentNodeConnection {
                     localNode.setNextActiveParentNodeConnection(null);
                     nextPnc.createBody(nextPnc.parentBodyProvider.getSmallestActiveBody());
                     localNode.setLargeestActiveParentNodeConnection(nextPnc);
+                    if (localNode.getSmallestActiveParentNodeConnection() == null) {
+                        localNode.setSmallestActiveParentNodeConnection(nextPnc);
+                    }
                     generatedBodies.add(nextPnc.limitBody);
+                    log.debug("  nextPnc joined with {}", nextPnc.limitBody);
                     nextPnc.attemptNextPnc(valueLimit, generatedBodies);
                 }
             }
@@ -78,6 +82,7 @@ public class ParentNodeConnection {
                 }
             } else {
                 if (!parentBodyProvider.isExtendable()) {
+                    log.debug("   - PNC parentBodyProvider {} is not extendable", parentBodyProvider);
                     parentBodyProvider.deletePcnConnection(this);
                     if (localNode.getSmallestActiveParentNodeConnection().equals(this)) {
                         localNode.setSmallestActiveParentNodeConnection(nextPnc);

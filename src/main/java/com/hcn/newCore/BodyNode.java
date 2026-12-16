@@ -54,7 +54,7 @@ public class BodyNode {
 
     public boolean isExtendable() {
         if (parentNode.getPrevMatrixNode() == null) {return false;}
-        if (parentNode.getSmallestActiveBodyNode().bodyNodeId > bodyNodeId) {return false;}
+        if (parentNode.getSmallestExtendableBodyNode().bodyNodeId > bodyNodeId) {return false;}
 
         Optional<ScientificNumber> extensionLimit = getExtensionLimit();
         if (extensionLimit.isPresent() && parentNode.getValueLimit().isBiggerThan(extensionLimit.get())) {return false;}
@@ -79,7 +79,7 @@ public class BodyNode {
 
     public boolean isNextPncAllowed() {
         if (parentNode.getPrevMatrixNode() == null) {return false;}
-        if (parentNode.getSmallestActiveBodyNode().bodyNodeId > bodyNodeId) {return false;}
+        if (parentNode.getSmallestExtendableBodyNode().bodyNodeId > bodyNodeId) {return false;}
         if (nextActiveParentNodeConnection == null) {return true;}
         if (smallestActiveBody == null) {return true;}
         return nextActiveParentNodeConnection.getPrevPnc().isHasActiveOffspring();
@@ -88,10 +88,10 @@ public class BodyNode {
     public List<Body> generateBodiesForBodyNode(ScientificNumber valueLimit) {
         List<Body> generatedBodies = new ArrayList<>();
         if (isNextPncAllowed()) {
-            log.debug("   - Next PNC allowed");
+            //log.debug("   - Next PNC allowed");
             largeestActiveParentNodeConnection.attemptNextPnc(valueLimit, generatedBodies);
         }
-
+        log.debug("   attemptNextPnc done, smallestActiveParentNodeConnection: {}", smallestActiveParentNodeConnection);
         ParentNodeConnection pnc = smallestActiveParentNodeConnection;
         while (pnc != null && pnc.getLimitBody() != null) {
             pnc.generateBodies(valueLimit, generatedBodies);
@@ -102,8 +102,14 @@ public class BodyNode {
 
     public void deletePcnConnection(ParentNodeConnection parentNodeConnection) {
         offSpringPncs.remove(parentNodeConnection);
-        if (offSpringPncs.isEmpty() && parentNode.getSmallestActiveBodyNode().equals(this)) {
-            parentNode.setSmallestActiveBodyNode(largerBodyNode);
+        if (this.equals(parentNode.getSmallestExtendableBodyNode())) {
+            parentNode.setSmallestExtendableBodyNode(largerBodyNode);
+        }
+        if (offSpringPncs.isEmpty()) {
+            if (parentNode.getSmallestProviderBodyNode().equals(this)) {
+                parentNode.setSmallestProviderBodyNode(largerBodyNode);
+                log.debug(" setSmallestProviderBodyNode: {}", largerBodyNode);
+            }
         }
     }
 

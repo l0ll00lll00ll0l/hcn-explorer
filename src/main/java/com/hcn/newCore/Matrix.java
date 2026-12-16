@@ -150,7 +150,7 @@ public class Matrix {
 
     public static TreeSet<Body> getAllMatrixNodeBodies(MatrixNode matrixNode) {
         TreeSet<Body> result = new TreeSet<>();
-        BodyNode activeBodyNode = matrixNode.getSmallestActiveBodyNode();
+        BodyNode activeBodyNode = matrixNode.getSmallestExtendableBodyNode();
         while (activeBodyNode != null) {
             result.addAll(GUIgetActiveBodies(activeBodyNode));
             activeBodyNode = activeBodyNode.getLargerBodyNode();
@@ -158,15 +158,47 @@ public class Matrix {
         return result;
     }
 
-    public static List<BodyNode> GUIgetActiveBodyNodes(MatrixNode matrixNode) {
+    public static List<BodyNode> GUIgetExtendableBodyNodes(MatrixNode matrixNode) {
+        //log.info("GUIgetExtendableBodyNodes {}", matrixNode.getSmallestExtendableBodyNode());
         List<BodyNode> activeBodyNodes = new ArrayList<>();
-        BodyNode walker = matrixNode.getSmallestActiveBodyNode();
-        while (walker != matrixNode.getLargestActiveBodyNode()) {
+        if (matrixNode.getSmallestExtendableBodyNode() == null) {
+            //log.info("GUIgetExtendableBodyNodes {}", matrixNode.getSmallestExtendableBodyNode());
+            return activeBodyNodes;
+        }
+        BodyNode walker = matrixNode.getSmallestExtendableBodyNode();
+        while (walker != matrixNode.getLargestExtendableBodyNode()) {
             activeBodyNodes.add(walker);
             walker = walker.getLargerBodyNode();
         }
-        activeBodyNodes.add(matrixNode.getLargestActiveBodyNode());
+        activeBodyNodes.add(matrixNode.getLargestExtendableBodyNode());
         return activeBodyNodes;
+    }
+
+    public static List<BodyNode> GUIgetProviderBodyNodes(MatrixNode matrixNode) {
+        List<BodyNode> providerBodyNodes = new ArrayList<>();
+
+        if (matrixNode.getSmallestProviderBodyNode().equals(matrixNode.getSmallestExtendableBodyNode())) {
+            return providerBodyNodes;
+        }
+
+        if (matrixNode.getSmallestExtendableBodyNode() == null) {
+            BodyNode walker = matrixNode.getSmallestProviderBodyNode();
+            while (walker != matrixNode.getNextBodyNode()) {
+                providerBodyNodes.add(walker);
+                walker = walker.getLargerBodyNode();
+            }
+            return providerBodyNodes;
+        } else {
+            //log.info("matrixNode: {}", matrixNode);
+            //log.info("matrixNode.getSmallestExtendableBodyNode(): {}", matrixNode.getSmallestExtendableBodyNode());
+            //log.info("matrixNode.getSmallestProviderBodyNode(): {}", matrixNode.getSmallestProviderBodyNode());
+            BodyNode walker = matrixNode.getSmallestProviderBodyNode();
+            while (walker != matrixNode.getSmallestExtendableBodyNode()) {
+                providerBodyNodes.add(walker);
+                walker = walker.getLargerBodyNode();
+            }
+            return providerBodyNodes;
+        }
     }
 
     public static List<ParentNodeConnection> GUIgetActivePncs(BodyNode bodyNode) {

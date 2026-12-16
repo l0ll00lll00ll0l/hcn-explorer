@@ -134,7 +134,10 @@ public class NewCoreController {
         MatrixNode node = chain.get(activeMatrixNodeIdx);
         List<BodyNode> bodyNodes = getBodyNodes(node);
         int activeBodyNodeId = activeBodyNodePerMatrixNode.computeIfAbsent(matrixNodeIdx,
-            k -> bodyNodes.isEmpty() ? -1 : node.getLargestActiveBodyNode().getBodyNodeId());
+            k -> bodyNodes.isEmpty() ? -1
+                    : node.getLargestExtendableBodyNode() != null
+                        ? node.getLargestExtendableBodyNode().getBodyNodeId()
+                        : bodyNodes.get(0).getBodyNodeId());
         model.addAttribute("matrixNodeIdx", matrixNodeIdx);
         model.addAttribute("bodyNodes", bodyNodes);
         model.addAttribute("activeBodyNodeId", activeBodyNodeId);
@@ -151,7 +154,11 @@ public class NewCoreController {
         List<MatrixNode> chain = getMatrixChain();
         MatrixNode node = chain.get(activeMatrixNodeIdx);
         BodyNode selected = node.getBodyNode(activeBodyNodeId);
-        if (selected == null) selected = node.getLargestActiveBodyNode();
+        if (selected == null) selected = node.getLargestExtendableBodyNode();
+        if (selected == null) {
+            List<BodyNode> bodyNodes = getBodyNodes(node);
+            if (!bodyNodes.isEmpty()) selected = bodyNodes.get(0);
+        }
         model.addAttribute("selectedBodyNode", selected);
         model.addAttribute("matrixNode", node);
         return "tabs/bodynode-detail :: content";
@@ -178,7 +185,23 @@ public class NewCoreController {
 
                 for (MatrixNode node : chain) {
                     List<BodyNodeRow> rows = new ArrayList<>();
-                    List<BodyNode> activeNodes = Matrix.GUIgetActiveBodyNodes(node);
+                    List<BodyNode> providerNodes = Matrix.GUIgetProviderBodyNodes(node);
+
+                    for (BodyNode bn : providerNodes) {
+                        List<PncRow> pncs = new ArrayList<>();
+                        List<ParentNodeConnection> activePncs = Matrix.GUIgetActivePncs(bn);
+                        for (ParentNodeConnection pnc : activePncs) {
+                            pncs.add(0, new PncRow(pnc.getParentBodyProvider().getBodyNodeId(), pnc.getLimitBody() != null ? guiString(pnc.getLimitBody()) : "null", pnc.isHasActiveOffspring() ? "true" : "false", pnc.isExtendable() ? "#90ee90" : "#d0d0d0"));
+                        }
+                        ParentNodeConnection nextActive = bn.getNextActiveParentNodeConnection();
+                        if (nextActive != null) {
+                            pncs.add(0, new PncRow(nextActive.getParentBodyProvider().getBodyNodeId(), nextActive.getJoiningParentBody() != null ? nextActive.calculateJoiningValue().toString() : "null", "", "white"));
+                        }
+                        rows.add(0, new BodyNodeRow(bn.getBodyNodeId(), bn.getValue().toString(), bn.getFactor().toString(), pncs, bn.getActiveOffspringCounter(), "#d0d0d0"));
+                    }
+
+
+                    List<BodyNode> activeNodes = Matrix.GUIgetExtendableBodyNodes(node);
                     for (BodyNode bn : activeNodes) {
                         List<PncRow> pncs = new ArrayList<>();
                         List<ParentNodeConnection> activePncs = Matrix.GUIgetActivePncs(bn);
@@ -189,7 +212,7 @@ public class NewCoreController {
                         if (nextActive != null) {
                             pncs.add(0, new PncRow(nextActive.getParentBodyProvider().getBodyNodeId(), nextActive.getJoiningParentBody() != null ? nextActive.calculateJoiningValue().toString() : "null", "", "white"));
                         }
-                        rows.add(0, new BodyNodeRow(bn.getBodyNodeId(), bn.getValue().toString(), bn.getFactor().toString(), pncs, bn.getActiveOffspringCounter(), bn.isExtendable() ? "#90ee90" : "#d0d0d0"));
+                        rows.add(0, new BodyNodeRow(bn.getBodyNodeId(), bn.getValue().toString(), bn.getFactor().toString(), pncs, bn.getActiveOffspringCounter(), "#90ee90"));
                     }
                     BodyNode nextBodyNode = node.getNextBodyNode();
                     List<PncRow> pncs = new ArrayList<>();
@@ -273,7 +296,7 @@ public class NewCoreController {
             MatrixNode node = chain.get(i);
             sb.append("[");
             boolean first = true;
-            BodyNode bn = node.getLargestActiveBodyNode();
+            BodyNode bn = node.getLargestExtendableBodyNode();
             while (bn != null) {
                 if (!first) sb.append(","); first = false;
                 sb.append("{\"id\":").append(bn.getBodyNodeId()).append(",\"value\":\"").append(bn.getValue()).append("\",\"factor\":\"").append(bn.getFactor()).append("\"}");
@@ -644,7 +667,7 @@ public class NewCoreController {
 
     public List<BodyNode> getBodyNodes(MatrixNode node) {
         List<BodyNode> result = new ArrayList<>();
-        BodyNode walker = node.getSmallestActiveBodyNode();
+        BodyNode walker = node.getSmallestProviderBodyNode();
         while (walker != null) { result.add(0, walker); walker = walker.getLargerBodyNode(); }
         return result;
     }
