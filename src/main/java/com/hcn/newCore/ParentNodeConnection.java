@@ -13,7 +13,7 @@ import java.util.List;
 @Slf4j
 public class ParentNodeConnection {
 
-    private final BodyNode localNode;
+    private BodyNode localNode;
     private final BodyNode parentBodyProvider;
     private final ParentNodeConnection prevPnc;
     private Body limitBody;

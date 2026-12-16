@@ -5,9 +5,6 @@ import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import lombok.extern.slf4j.Slf4j;
 
-import java.util.ArrayList;
-import java.util.List;
-
 
 @Getter @Setter @SuperBuilder @Slf4j
 public class ApiNode extends MatrixNode {
@@ -67,7 +64,6 @@ public class ApiNode extends MatrixNode {
     }
 
     public void create() {
-        boolean transitionFromBodyNodeIsRequired = false;
         prevMatrixNode = lastApiNode;
         nextMatrixNode = lastApiNode.nextMatrixNode;
         TransitionNode transitionNode = (TransitionNode) nextMatrixNode;
@@ -77,131 +73,17 @@ public class ApiNode extends MatrixNode {
         lastApiNode = this;
         limitBody = null;
 
-        if (transitionNode.getSmallestActiveBodyNode().getBodyNodeId() == firstPrime.getIndex()) {
+        if (nextMatrixNode.getSmallestActiveBodyNode().getBodyNodeId() == firstPrime.getIndex()) {
             //log.info("ApiNode with index {} created", firstPrime.getIndex());
 
-            transitionFromBodyNodeIsRequired = false;
-
             if (transitionNode.getSmallestActiveBodyNode().equals(transitionNode.getLargestActiveBodyNode())) {
-                transitionNode.createNextBodyNode();
+                createApiNodeWithForcedNextBodyNodeForTransition();
             } else {
-                transitionFromBodyNodeIsRequired = true;
-            }
-
-            smallestActiveBodyNode = transitionNode.getSmallestActiveBodyNode();
-            smallestActiveBodyNode.setSmallerBodyNode(null);
-            transitionNode.setSmallestActiveBodyNode(smallestActiveBodyNode.getLargerBodyNode());
-            transitionNode.getSmallestActiveBodyNode().setSmallerBodyNode(null);
-            smallestActiveBodyNode.setLargerBodyNode(null);
-            transitionNode.updateBodyNodeValueAndFactorWithoutFirstPrime();
-            transitionNode.setFirstPrime(transitionNode.getFirstPrime().getNextPrime());
-
-            //smallestActiveBodyNode = transitionNode.releaseSmallestActiveBodyNodeForApiNodeCreation();
-            smallestActiveBodyNode.setParentNode(this);
-            smallestActiveBodyNode.setBodyNodeId(transitionNode.getTransitionTo());
-            smallestActiveBodyNode.setValue(new ScientificNumber(Math.pow(firstPrime.getIntValue(), transitionNode.getTransitionTo()), 0));
-            smallestActiveBodyNode.setFactor(new ScientificNumber(transitionNode.getTransitionTo() + 1, 0));
-            largestActiveBodyNode = smallestActiveBodyNode;
-            provideNextBodyNode();
-
-            BodyNode transitionBodyNodeToReset = transitionNode.getSmallestActiveBodyNode();
-
-            if (transitionFromBodyNodeIsRequired) {
-                createNextBodyNode();
-
-                ParentNodeConnection toBeLargerPnc = transitionBodyNodeToReset.getFirstPnc();
-                ParentNodeConnection largestBodyNodePnc = ParentNodeConnection.builder().localNode(largestActiveBodyNode).prevPnc(null).parentBodyProvider(toBeLargerPnc.getParentBodyProvider()).limitBody(null).hasActiveOffspring(toBeLargerPnc.isHasActiveOffspring()).nextPnc(null).build();
-                largestActiveBodyNode.setFirstPnc(largestBodyNodePnc);
-                largestActiveBodyNode.setSmallestActiveParentNodeConnection(largestBodyNodePnc);
-                largestActiveBodyNode.setLargeestActiveParentNodeConnection(largestBodyNodePnc);
-                largestBodyNodePnc.getParentBodyProvider().getOffSpringPncs().add(largestBodyNodePnc);
-
-                toBeLargerPnc.getParentBodyProvider().getOffSpringPncs().remove(toBeLargerPnc);
-                ParentNodeConnection smallPnc = ParentNodeConnection.builder().localNode(transitionBodyNodeToReset).prevPnc(null).parentBodyProvider(smallestActiveBodyNode).limitBody(null).hasActiveOffspring(true).nextPnc(toBeLargerPnc).build();
-                transitionBodyNodeToReset.setFirstPnc(smallPnc);
-                transitionBodyNodeToReset.setSmallestActiveParentNodeConnection(smallPnc);
-                smallestActiveBodyNode.getOffSpringPncs().add(smallPnc);
-                largestActiveBodyNode.getOffSpringPncs().add(toBeLargerPnc);
-                transitionBodyNodeToReset.setLargeestActiveParentNodeConnection(smallPnc);
-                if (transitionBodyNodeToReset.getNextActiveParentNodeConnection() != null) {
-                    transitionBodyNodeToReset.getNextActiveParentNodeConnection().getParentBodyProvider().getOffSpringPncs().remove(transitionBodyNodeToReset.getNextActiveParentNodeConnection());
-                    transitionBodyNodeToReset.getNextActiveParentNodeConnection().setJoiningParentBody(null);
-                    transitionBodyNodeToReset.setNextActiveParentNodeConnection(null);
-                }
-                valueLimit = transitionNode.getValueLimit().divide(transitionNode.getSmallestActiveBodyNode().getValue());
-                //ParentNodeConnection largePnc = ParentNodeConnection.builder().localNode(transitionBodyNodeToReset).prevPnc(smallPnc).parentBodyProvider(largestActiveBodyNode).limitBody(null).hasActiveOffspring(transitionBodyNodeToReset.getSmallestActiveBody() == null ? false : true).build();
-                //smallPnc.setNextPnc(largePnc);
-                //largestActiveBodyNode.getOffSpringPncs().add(largePnc);
-                transitionBodyNodeToReset.setLargeestActiveParentNodeConnection(toBeLargerPnc);
-
-                Body existingTransitionActiveBody = transitionBodyNodeToReset.getSmallestActiveBody();
-                Body newTransitionActiveBody = smallestActiveBodyNode.getSmallestActiveBody();
-
-                Body nextActiveBody = determineNextBody(newTransitionActiveBody, existingTransitionActiveBody);
-
-                while (nextActiveBody != null) {
-
-                    if (nextActiveBody.equals(newTransitionActiveBody)) {
-                        updateActiveBody(newTransitionActiveBody, smallPnc, transitionNode.getSmallestActiveBodyNode());
-                        limitBody = newTransitionActiveBody;
-                        log.debug("  -1- {}", limitBody);
-                        newTransitionActiveBody = newTransitionActiveBody.getNextActiveBody();
-                    } else {
-                        updateActiveBody(existingTransitionActiveBody, largestBodyNodePnc, transitionNode.getSmallestActiveBodyNode());
-                        limitBody = existingTransitionActiveBody;
-                        log.debug("  -2- {}", limitBody);
-                        existingTransitionActiveBody = existingTransitionActiveBody.getNextActiveBody();
-                    }
-
-                    nextActiveBody = determineNextBody(newTransitionActiveBody, existingTransitionActiveBody);
-                }
-
-                /*
-                List<Body> updatedDiscards = new ArrayList<>();
-                transitionBodyNodeToReset.getDiscardedOffsprings().forEach(discardedOffspring -> {
-                    updatedDiscards.add(updateDiscardedBody(discardedOffspring, largestBodyNodePnc, transitionNode.getSmallestActiveBodyNode()));
-                });
-                transitionBodyNodeToReset.getDiscardedOffsprings().clear();
-                transitionBodyNodeToReset.getDiscardedOffsprings().addAll(updatedDiscards);
-
-                smallestActiveBodyNode.getDiscardedOffsprings().forEach(discardedOffspring -> {
-                    transitionBodyNodeToReset.getDiscardedOffsprings().add(updateDiscardedBody(discardedOffspring, smallPnc, transitionNode.getSmallestActiveBodyNode()));
-                });
-
-
-                 */
-
-            } else {
-
-                ParentNodeConnection smallPnc = ParentNodeConnection.builder().localNode(transitionBodyNodeToReset).prevPnc(null).parentBodyProvider(smallestActiveBodyNode).limitBody(null).hasActiveOffspring(true).build();
-                transitionBodyNodeToReset.setFirstPnc(smallPnc);
-                transitionBodyNodeToReset.setSmallestActiveParentNodeConnection(smallPnc);
-                smallestActiveBodyNode.getOffSpringPncs().add(smallPnc);
-                transitionBodyNodeToReset.setLargeestActiveParentNodeConnection(smallPnc);
-                if (transitionBodyNodeToReset.getNextActiveParentNodeConnection() != null) {
-                    transitionBodyNodeToReset.getNextActiveParentNodeConnection().getParentBodyProvider().getOffSpringPncs().remove(transitionBodyNodeToReset.getNextActiveParentNodeConnection());
-                    transitionBodyNodeToReset.getNextActiveParentNodeConnection().setJoiningParentBody(null);
-                    transitionBodyNodeToReset.setNextActiveParentNodeConnection(null);
-                }
-                valueLimit = transitionNode.getValueLimit().divide(transitionNode.getSmallestActiveBodyNode().getValue());
-
-                Body transitionActiveBody = smallestActiveBodyNode.getSmallestActiveBody();
-                //log.debug("active bodies: {}", Matrix.GUIgetActiveBodies(smallestActiveBodyNode));
-                while (transitionActiveBody != null) {
-                    updateActiveBody(transitionActiveBody, smallPnc, transitionNode.getSmallestActiveBodyNode());
-                    limitBody = transitionActiveBody;
-                    transitionActiveBody = transitionActiveBody.getNextActiveBody();
-                }
-                /*
-                smallestActiveBodyNode.getDiscardedOffsprings().forEach(discardedOffspring -> {
-                    updateDiscardedBody(discardedOffspring, smallPnc, transitionNode.getSmallestActiveBodyNode());
-                });
-
-                 */
+                createApiNodeWithoutNextBodyNode();
             }
         }
 
-
+/*
         if (transitionNode.getLimitBody().getBodyNode().equals(smallestActiveBodyNode)) {
             transitionNode.limitBody = nextMatrixNode.getSmallestActiveBodyNode().getLargestActiveBody();
             log.debug("HERE?? {}", transitionNode.limitBody);
@@ -209,6 +91,91 @@ public class ApiNode extends MatrixNode {
             log.debug("HERE?? smallest {}, largest {}", transitionNode.getSmallestActiveBodyNode().getSmallestActiveBody(), transitionNode.getSmallestActiveBodyNode().getLargestActiveBody());
             log.debug("HERE?? largestActiveBodyNode {}, getLargestActiveBody: {}", largestActiveBodyNode, largestActiveBodyNode.getLargestActiveBody());
             log.debug("HERE?? getSmallestActiveParentNodeConnection {}", largestActiveBodyNode.getSmallestActiveParentNodeConnection());
+        }
+
+ */
+    }
+
+    private void createApiNodeWithoutNextBodyNode() {
+        TransitionNode transitionNode = (TransitionNode) nextMatrixNode;
+        createLocalBodyNodesFromTransitionNode(transitionNode);
+        createNextBodyNode();
+        resetPncConnectionsWithoutNextBodyNode(transitionNode);
+        valueLimit = transitionNode.getValueLimit().divide(transitionNode.getSmallestActiveBodyNode().getValue());
+        BodyNode transitionBodyNodeToReset = transitionNode.getSmallestActiveBodyNode();
+
+        Body largerNodeActiveBody = largestActiveBodyNode.getSmallestActiveBody();
+        Body smallerNodeActiveBody = smallestActiveBodyNode.getSmallestActiveBody();
+
+        Body nextActiveBody = determineNextBody(smallerNodeActiveBody, largerNodeActiveBody);
+
+        while (nextActiveBody != null) {
+
+            if (nextActiveBody.equals(smallerNodeActiveBody)) {
+                recreateActiveBody(smallerNodeActiveBody, transitionBodyNodeToReset.getSmallestActiveParentNodeConnection(), transitionBodyNodeToReset);
+                limitBody = smallerNodeActiveBody;
+                log.debug("  -1- {}", limitBody);
+                smallerNodeActiveBody = smallerNodeActiveBody.getNextActiveBody();
+            } else {
+                largerNodeActiveBody.setBodyNode(largestActiveBodyNode);
+                recreateActiveBody(largerNodeActiveBody, transitionBodyNodeToReset.getLargeestActiveParentNodeConnection(), transitionBodyNodeToReset);
+                limitBody = largerNodeActiveBody;
+                log.debug("  -2- {}", limitBody);
+                largerNodeActiveBody = largerNodeActiveBody.getNextActiveBody();
+            }
+            nextActiveBody = determineNextBody(smallerNodeActiveBody, largerNodeActiveBody);
+        }
+
+
+        smallestActiveBodyNode.getDiscardedOffsprings().forEach(discardedOffspring -> {
+            discardedOffspring.setValue(discardedOffspring.getParent().getValue().multiply(discardedOffspring.getParentNodeConnection().getLocalNode().getValue()));
+            discardedOffspring.setFactor(discardedOffspring.getParent().getFactor().multiply(discardedOffspring.getParentNodeConnection().getLocalNode().getFactor()));
+            //Body newTransitionActiveBody = transitionBodyNodeToReset.getSmallestActiveParentNodeConnection().createBody(discardedOffspring);
+            //transitionBodyNodeToReset.getDiscardedOffsprings().add(newTransitionActiveBody);
+        });
+        largestActiveBodyNode.getDiscardedOffsprings().forEach(discardedOffspring -> {
+            discardedOffspring.setBodyNode(largestActiveBodyNode);
+            discardedOffspring.setValue(discardedOffspring.getParent().getValue().multiply(discardedOffspring.getParentNodeConnection().getLocalNode().getValue()));
+            discardedOffspring.setFactor(discardedOffspring.getParent().getFactor().multiply(discardedOffspring.getParentNodeConnection().getLocalNode().getFactor()));
+            //Body newTransitionActiveBody = transitionBodyNodeToReset.getLargeestActiveParentNodeConnection().createBody(discardedOffspring);
+            //transitionBodyNodeToReset.getDiscardedOffsprings().add(newTransitionActiveBody);
+        });
+
+
+    }
+
+    private void resetPncConnectionsWithoutNextBodyNode(TransitionNode transitionNode) {
+        BodyNode transitionBodyNodeToReset = transitionNode.getSmallestActiveBodyNode();
+        ParentNodeConnection pncTomMoveToLargerBodyNode = transitionBodyNodeToReset.getFirstPnc();
+        pncTomMoveToLargerBodyNode.setLocalNode(largestActiveBodyNode);
+        largestActiveBodyNode.setFirstPnc(pncTomMoveToLargerBodyNode);
+        largestActiveBodyNode.setSmallestActiveParentNodeConnection(pncTomMoveToLargerBodyNode);
+        largestActiveBodyNode.setLargeestActiveParentNodeConnection(pncTomMoveToLargerBodyNode);
+        largestActiveBodyNode.setSmallestActiveBody(transitionBodyNodeToReset.getSmallestActiveBody());
+        largestActiveBodyNode.setLargestActiveBody(transitionBodyNodeToReset.getLargestActiveBody());
+        largestActiveBodyNode.getDiscardedOffsprings().addAll(transitionBodyNodeToReset.getDiscardedOffsprings());
+        transitionBodyNodeToReset.getDiscardedOffsprings().clear();
+
+        ParentNodeConnection smallerTransitionPnc = ParentNodeConnection.builder().localNode(transitionBodyNodeToReset).prevPnc(null).parentBodyProvider(smallestActiveBodyNode).limitBody(null).hasActiveOffspring(smallestActiveBodyNode.getLargestActiveBody() == null ? false : true).nextPnc(null).build();
+        ParentNodeConnection largerTransitionPnc = ParentNodeConnection.builder().localNode(transitionBodyNodeToReset).prevPnc(smallerTransitionPnc).parentBodyProvider(largestActiveBodyNode).limitBody(null).hasActiveOffspring(largestActiveBodyNode.getLargestActiveBody() == null ? false : true).nextPnc(null).build();
+        smallerTransitionPnc.setNextPnc(largerTransitionPnc);
+
+        smallestActiveBodyNode.getOffSpringPncs().add(smallerTransitionPnc);
+        largestActiveBodyNode.getOffSpringPncs().add(largerTransitionPnc);
+
+        transitionBodyNodeToReset.setFirstPnc(smallerTransitionPnc);
+        transitionBodyNodeToReset.setSmallestActiveParentNodeConnection(smallerTransitionPnc);
+
+        if (largestActiveBodyNode.getLargestActiveBody() == null) {
+            transitionBodyNodeToReset.setLargeestActiveParentNodeConnection(smallerTransitionPnc);
+        } else {
+            transitionBodyNodeToReset.setLargeestActiveParentNodeConnection(largerTransitionPnc);
+        }
+
+        if (transitionBodyNodeToReset.getNextActiveParentNodeConnection() != null) {
+            transitionBodyNodeToReset.getNextActiveParentNodeConnection().getParentBodyProvider().getOffSpringPncs().remove(transitionBodyNodeToReset.getNextActiveParentNodeConnection());
+            transitionBodyNodeToReset.getNextActiveParentNodeConnection().setJoiningParentBody(null);
+            transitionBodyNodeToReset.setNextActiveParentNodeConnection(null);
         }
     }
 
@@ -218,35 +185,87 @@ public class ApiNode extends MatrixNode {
         return newTransitionActiveBody.getValue().isSmallerThan(existingTransitionActiveBody.getValue()) ? newTransitionActiveBody : existingTransitionActiveBody;
     }
 
-    private void updateActiveBody(Body transitionActiveBody, ParentNodeConnection creatorPnc, BodyNode transitionBodyNode) {
+    private void createApiNodeWithForcedNextBodyNodeForTransition() {
+        TransitionNode transitionNode = (TransitionNode) nextMatrixNode;
+        transitionNode.createNextBodyNode();
+        createLocalBodyNodesFromTransitionNode(transitionNode);
+        ParentNodeConnection smallPnc = createPncForForcedNextBodyNode(transitionNode);
+        valueLimit = transitionNode.getValueLimit().divide(transitionNode.getSmallestActiveBodyNode().getValue());
+        recreateActiveBodiesForTransitionNode(smallPnc, transitionNode);
+    }
+
+    private void recreateActiveBodiesForTransitionNode(ParentNodeConnection smallPnc, TransitionNode transitionNode) {
+        Body transitionActiveBody = smallestActiveBodyNode.getSmallestActiveBody();
+        while (transitionActiveBody != null) {
+            recreateActiveBodyForTransition(transitionActiveBody, smallPnc, transitionNode.getSmallestActiveBodyNode());
+            limitBody = transitionActiveBody;
+            transitionActiveBody = transitionActiveBody.getNextActiveBody();
+        }
+    }
+
+    private ParentNodeConnection createPncForForcedNextBodyNode(TransitionNode transitionNode) {
+        BodyNode transitionBodyNodeToReset = transitionNode.getSmallestActiveBodyNode();
+        ParentNodeConnection smallPnc = ParentNodeConnection.builder().localNode(transitionBodyNodeToReset).prevPnc(null).parentBodyProvider(smallestActiveBodyNode).limitBody(null).hasActiveOffspring(true).build();
+        transitionBodyNodeToReset.setFirstPnc(smallPnc);
+        transitionBodyNodeToReset.setSmallestActiveParentNodeConnection(smallPnc);
+        smallestActiveBodyNode.getOffSpringPncs().add(smallPnc);
+        transitionBodyNodeToReset.setLargeestActiveParentNodeConnection(smallPnc);
+        if (transitionBodyNodeToReset.getNextActiveParentNodeConnection() != null) {
+            transitionBodyNodeToReset.getNextActiveParentNodeConnection().getParentBodyProvider().getOffSpringPncs().remove(transitionBodyNodeToReset.getNextActiveParentNodeConnection());
+            transitionBodyNodeToReset.getNextActiveParentNodeConnection().setJoiningParentBody(null);
+            transitionBodyNodeToReset.setNextActiveParentNodeConnection(null);
+        }
+        return smallPnc;
+    }
+
+    private void createLocalBodyNodesFromTransitionNode(TransitionNode transitionNode) {
+        smallestActiveBodyNode = transitionNode.getSmallestActiveBodyNode();
+        smallestActiveBodyNode.setSmallerBodyNode(null);
+        transitionNode.setSmallestActiveBodyNode(smallestActiveBodyNode.getLargerBodyNode());
+        transitionNode.getSmallestActiveBodyNode().setSmallerBodyNode(null);
+        smallestActiveBodyNode.setLargerBodyNode(null);
+        transitionNode.updateBodyNodeValueAndFactorWithoutFirstPrime();
+        transitionNode.setFirstPrime(transitionNode.getFirstPrime().getNextPrime());
+        smallestActiveBodyNode.setParentNode(this);
+        smallestActiveBodyNode.setBodyNodeId(transitionNode.getTransitionTo());
+        smallestActiveBodyNode.setValue(new ScientificNumber(Math.pow(firstPrime.getIntValue(), transitionNode.getTransitionTo()), 0));
+        smallestActiveBodyNode.setFactor(new ScientificNumber(transitionNode.getTransitionTo() + 1, 0));
+        largestActiveBodyNode = smallestActiveBodyNode;
+        provideNextBodyNode();
+    }
+
+    private void recreateActiveBodyForTransition(Body transitionActiveBody, ParentNodeConnection creatorPnc, BodyNode transitionBodyNode) {
         transitionActiveBody.setValue(transitionActiveBody.getParent().getValue().multiply(creatorPnc.getParentBodyProvider().getValue()));
         transitionActiveBody.setFactor(transitionActiveBody.getParent().getFactor().multiply(creatorPnc.getParentBodyProvider().getFactor()));
-        log.debug("transitionActiveBody: {}", transitionActiveBody);
+        //log.debug("transitionActiveBody: {}", transitionActiveBody);
 
         Body newTransitionActiveBody = creatorPnc.createBody(transitionActiveBody);
-        log.debug("newTransitionActiveBody: {}", newTransitionActiveBody);
+        //log.debug("newTransitionActiveBody: {}", newTransitionActiveBody);
         if (transitionBodyNode.getSmallestActiveBody() == null) {
-            log.debug("1");
+            //log.debug("1");
             transitionBodyNode.setSmallestActiveBody(newTransitionActiveBody);
             transitionBodyNode.setLargestActiveBody(newTransitionActiveBody);
         } else {
-            log.debug("2");
+            //log.debug("2");
             transitionBodyNode.getLargestActiveBody().setNextActiveBody(newTransitionActiveBody);
             transitionBodyNode.setLargestActiveBody(newTransitionActiveBody);
         }
     }
 
-    private Body updateDiscardedBody(Body discardedBody, ParentNodeConnection creatorPnc, BodyNode transitionBodyNode) {
-        discardedBody.setValue(discardedBody.getParent().getValue().multiply(creatorPnc.getParentBodyProvider().getValue()));
-        discardedBody.setFactor(discardedBody.getParent().getFactor().multiply(creatorPnc.getParentBodyProvider().getFactor()));
-        log.debug("discardedBody: {}", discardedBody);
+    private void recreateActiveBody(Body parentActiveBody, ParentNodeConnection transitionPnc, BodyNode transitionBodyNode) {
+        parentActiveBody.setValue(parentActiveBody.getParent().getValue().multiply(parentActiveBody.getParentNodeConnection().getLocalNode().getValue()));
+        parentActiveBody.setFactor(parentActiveBody.getParent().getFactor().multiply(parentActiveBody.getParentNodeConnection().getLocalNode().getFactor()));
 
-        Body newDiscardedBody = creatorPnc.createBody(discardedBody);
-        log.debug("newDiscardedBody: {}", newDiscardedBody);
+        Body newTransitionActiveBody = transitionPnc.createBody(parentActiveBody);
 
-        return newDiscardedBody;
-        //transitionBodyNode.getDiscardedOffsprings().add(newDiscardedBody);
-        //discardedBody.setValue(discardedBody.getParent().getValue().multiply(creatorPnc.getParentBodyProvider().getValue()));
-        //discardedBody.setFactor(discardedBody.getParent().getFactor().multiply(creatorPnc.getParentBodyProvider().getFactor()));
+        if (transitionBodyNode.getSmallestActiveBody() == null) {
+            //log.debug("1");
+            transitionBodyNode.setSmallestActiveBody(newTransitionActiveBody);
+            transitionBodyNode.setLargestActiveBody(newTransitionActiveBody);
+        } else {
+            //log.debug("2");
+            transitionBodyNode.getLargestActiveBody().setNextActiveBody(newTransitionActiveBody);
+            transitionBodyNode.setLargestActiveBody(newTransitionActiveBody);
+        }
     }
 }
