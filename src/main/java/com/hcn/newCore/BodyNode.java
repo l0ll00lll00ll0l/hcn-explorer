@@ -88,6 +88,7 @@ public class BodyNode {
     public List<Body> generateBodiesForBodyNode(ScientificNumber valueLimit) {
         List<Body> generatedBodies = new ArrayList<>();
         if (isNextPncAllowed()) {
+            log.debug("   - Next PNC allowed");
             largeestActiveParentNodeConnection.attemptNextPnc(valueLimit, generatedBodies);
         }
 

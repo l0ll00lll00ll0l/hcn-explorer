@@ -200,6 +200,7 @@ public class MatrixDeserializer {
         });
 
         // Wire prev/next and bodyList
+        /*
         dbTemplate.query("SELECT * FROM tmp_matrix_node", rs -> {
             int id = rs.getInt("id");
             Integer prevId = (Integer) rs.getObject("prev_matrix_node");
@@ -218,6 +219,8 @@ public class MatrixDeserializer {
                 //node.setBodyList(BodyList.builder().smallestBody(smallest).largestBody(largest).size(sz).build());
             }
         });
+
+         */
     }
 
     private void wireBodyNodeReferences() {
@@ -240,8 +243,8 @@ public class MatrixDeserializer {
 
             Body body = bodyMap.get(id);
             body.setParent(parentId != null ? bodyMap.get(parentId) : null);
-            body.setSmallerBody(smallerId != null ? bodyMap.get(smallerId) : null);
-            body.setLargerBody(largerId != null ? bodyMap.get(largerId) : null);
+            //body.setSmallerBody(smallerId != null ? bodyMap.get(smallerId) : null);
+            //body.setLargerBody(largerId != null ? bodyMap.get(largerId) : null);
             /*
             body.setSmallerHcnGenerator(smallerActiveId != null ? bodyMap.get(smallerActiveId) : null);
             body.setLargerHcnGenerator(largerActiveId != null ? bodyMap.get(largerActiveId) : null);

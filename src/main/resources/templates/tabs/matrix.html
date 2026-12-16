@@ -22,7 +22,6 @@
                         </div>
                     </div>
                 </div>
-                <div class="bodynode-btn" th:attr="onclick='openBodyList(' + ${iter.index} + ')'"></div>
                 <div class="matrix-box-footer" th:text="${node.firstPrime != null ? 'p' + node.firstPrime.index : 'p?'} + ' fl:' + ${node.valueLimit}"></div>
             </th:block>
             <th:block th:if="${node instanceof T(com.hcn.newCore.TransitionNode)}">
@@ -43,7 +42,6 @@
                         </div>
                     </div>
                 </div>
-                <div class="bodynode-btn" th:attr="onclick='openBodyList(' + ${iter.index} + ')'"></div>
                 <div class="matrix-box-footer" th:text="${node.firstPrime != null ? 'p' + node.firstPrime.index : 'p?'} + ' → ' + ${node.lastPrime != null ? 'p' + node.lastPrime.index : 'p?'} + ' fl:' + ${node.valueLimit}"></div>
             </th:block>
         </div>

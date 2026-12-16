@@ -292,20 +292,22 @@ public class DbCacheService {
     }
 
     private void initializeNonDeletedDbBodyData() {
+        /*
         Body walker = TransitionNode.lastTransition.getLimitBody();
         while (walker != null) {
             DbBody dbBody = walker.getDbBody();
-            /*
+
             dbBody.setFirstHcnLapi(walker.getFirstHcn() != null ? walker.getFirstHcn().getLapiIndex() : null);
             dbBody.setFirstSuperiorHcnLapi(walker.getFirstSuperiorHcn() != null ? walker.getFirstSuperiorHcn().getLapiIndex() : null);
             dbBody.setFirstDominatedHcnLapi(walker.getFirstDominatedHcn() != null ? walker.getFirstDominatedHcn().getLapiIndex() : null);
 
-             */
+
             bodyOrder.add(dbBody);
             activeBodyCount++;
             //if (walker.getDbId() != null) bodyCache.put(walker.getDbId(), dbBody);
             walker = walker.getLargerBody();
         }
+         */
     }
 
     private int[] toIntArray(Integer[] arr) {

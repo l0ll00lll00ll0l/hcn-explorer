@@ -40,7 +40,6 @@ public class NewCoreController {
     private String activeTab = "matrix";
     private String activeSubTab = null;
     private String activeActivitiesSubTab = null;
-    private int activeBodyList = -1;
     private int activeMatrixNodeIdx = 0;
     private final Map<Integer, Integer> activeBodyNodePerMatrixNode = new HashMap<>();
     private String currentLogLevel = "INFO";
@@ -100,7 +99,7 @@ public class NewCoreController {
                                 @RequestParam(defaultValue = "") String subtab,
                                 @RequestParam(defaultValue = "0") int matrixNodeIdx,
                                 @RequestParam(defaultValue = "-1") int bodyNodeId) {
-        return tab(model, tab, subtab, matrixNodeIdx, bodyNodeId, -1, true);
+        return tab(model, tab, subtab, matrixNodeIdx, bodyNodeId, -1);
     }
 
     @PostMapping("/bodybuffer/prove")
@@ -164,8 +163,7 @@ public class NewCoreController {
                       @RequestParam(defaultValue = "") String subtab,
                       @RequestParam(defaultValue = "-1") int matrixNodeIdx,
                       @RequestParam(defaultValue = "-1") int bodyNodeId,
-                      @RequestParam(defaultValue = "-1") int lapi,
-                      @RequestParam(defaultValue = "true") boolean activeOnly) {
+                      @RequestParam(defaultValue = "-1") int lapi) {
         activeTab = tab;
         model.addAttribute("matrix", matrix);
         List<MatrixNode> chain = getMatrixChain();
@@ -204,11 +202,6 @@ public class NewCoreController {
                 }
                 model.addAttribute("bodyNodesPerNode", bodyNodesPerNode);
                 model.addAttribute("bodyBuffer", com.hcn.newCore.Body.getBodyBuffer());
-            }
-            case "bodylist" -> {
-                activeBodyList = matrixNodeIdx == -1 ? (activeBodyList == -1 ? chain.size() - 1 : activeBodyList) : matrixNodeIdx;
-                model.addAttribute("activeBodyList", activeBodyList);
-                model.addAttribute("activeOnly", activeOnly);
             }
             case "bodynode" -> {
                 if (matrixNodeIdx >= 0) activeMatrixNodeIdx = matrixNodeIdx;
@@ -343,7 +336,6 @@ public class NewCoreController {
         activeTab = "matrix";
         activeSubTab = null;
         activeActivitiesSubTab = null;
-        activeBodyList = -1;
         return "redirect:/newcore";
     }
 
@@ -363,7 +355,6 @@ public class NewCoreController {
         activeTab = "matrix";
         activeSubTab = null;
         activeActivitiesSubTab = null;
-        activeBodyList = -1;
         return "redirect:/";
     }
 
@@ -504,17 +495,6 @@ public class NewCoreController {
     }
 
 
-
-    public List<Body> getBodies(MatrixNode node, boolean activeOnly) {
-        List<Body> bodies = new ArrayList<>();
-        Body current = node.getSmallestActiveBody();
-        if (!activeOnly) {
-            while (current.getSmallerBody() != null) current = current.getSmallerBody();
-        }
-        while (current != null) { bodies.add(current); current = current.getLargerBody(); }
-        return bodies;
-    }
-
     public int getPassingCounter() {
         return Matrix.getPassingCounter();
     }
@@ -647,26 +627,8 @@ public class NewCoreController {
         return result;
     }
 
-    public record OffspringCell(String label, String bg, String color) {}
     public record PncRow(int parentBodyNodeId, String limitBody, String activeBodyCounter, String bg) {}
     public record BodyNodeRow(int bodyNodeId, String value, String factor, List<PncRow> pncs, int activeOffspringCounter, String bg) {}
-
-    public List<OffspringCell> activeOffspringCells(Body body) {
-        List<OffspringCell> cells = new ArrayList<>();
-        body.getActtiveOffsprings().forEach(b -> cells.add(new OffspringCell(bodyNodeLabel(b), null, null)));
-        return cells;
-    }
-
-    public List<OffspringCell> offspringCells(Body body) {
-        List<OffspringCell> cells = new ArrayList<>();
-        body.getOffsprings().forEach(b -> cells.add(new OffspringCell(bodyNodeLabel(b), null, null)));
-        return cells;
-    }
-
-    private String bodyNodeLabel(Body b) {
-        BodyNode node = b.getBodyNode();
-        return node.getParentNode() instanceof ApiNode ? String.valueOf(node.getBodyNodeId()) : "t" + node.getBodyNodeId();
-    }
 
     public String matrixNodeLabel(MatrixNode node) {
         if (node instanceof ApiNode a) {

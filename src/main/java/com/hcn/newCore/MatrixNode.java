@@ -6,7 +6,9 @@ import lombok.experimental.SuperBuilder;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.TreeSet;
 
 @Getter
@@ -42,6 +44,7 @@ public abstract class MatrixNode {
         generatedBodies.clear();
 
         if (isNextBodyNodeReadyToJoin()) {
+            log.debug("joining new bodyNode {} at {}", nextBodyNode, this);
             generatedBodies.add(nextBodyNode.getSmallestActiveParentNodeConnection().getLimitBody());
             createNextBodyNode();
             generatedBodies.addAll(largestActiveBodyNode.generateBodiesForBodyNode(valueLimit));
@@ -49,10 +52,13 @@ public abstract class MatrixNode {
 
         BodyNode bodyProvider = getSmallestExtendableBodyNode();
         while (bodyProvider != nextBodyNode) {
+            log.debug("generating bodies for bodyNode {} at {}", bodyProvider, this);
             generatedBodies.addAll(bodyProvider.generateBodiesForBodyNode(valueLimit));
             bodyProvider = bodyProvider.getLargerBodyNode();
         }
 
+        log.debug(" generating bodies at {} - {}", this, generatedBodies);
+        Set<Body> discardedBodies = new HashSet<>();
         for (Body generatedBody : generatedBodies) {
 
             if (generatedBody.getFactor().isBiggerThan(limitBody.getFactor())) {
@@ -60,17 +66,18 @@ public abstract class MatrixNode {
                 if (generatedBody.getBodyNode().getSmallestActiveBody() == null) {
                     generatedBody.getBodyNode().setSmallestActiveBody(generatedBody);
                     generatedBody.getBodyNode().setLargestActiveBody(generatedBody);
-                    //log.info("New Recorder: {}", generatedBody);
+                    //log.info("  New Recorder: {}", generatedBody);
                 } else {
-                    //log.info("Recorder: {}, prev: {}", generatedBody, generatedBody.getBodyNode().getLargestActiveBody());
+                    //log.info("  Recorder: {}, prev: {}", generatedBody, generatedBody.getBodyNode().getLargestActiveBody());
                     generatedBody.getBodyNode().getLargestActiveBody().setNextActiveBody(generatedBody);
                     generatedBody.getBodyNode().setLargestActiveBody(generatedBody);
                 }
                 generatedBody.getParentNodeConnection().setHasActiveOffspring(true);
                 limitBody = generatedBody;
             } else {
-                //log.info("Not Recorder: {} limit: {}", generatedBody, limitBody.getFactor());
+                //log.info("  Discarded: {} limit: {}", generatedBody, limitBody.getFactor());
                 generatedBody.getBodyNode().getDiscardedOffsprings().add(generatedBody);
+                discardedBodies.add(generatedBody);
                 //if (generatedBody.getBodyNode().isExtendable()) {
                     //log.info("bodyNode {} is not extendable", generatedBody.getBodyNode());
                     /*
@@ -82,6 +89,9 @@ public abstract class MatrixNode {
                 //}
             }
         }
+
+        discardedBodies.forEach((Body discardedBody) -> {generatedBodies.remove(discardedBody);});
+
         if (this.equals(ApiNode.getLastApiNode())) {
             TransitionNode transitionNode = (TransitionNode) nextMatrixNode;
             if (largestActiveBodyNode.getBodyNodeId() > transitionNode.getTransitionFrom()) {
@@ -94,10 +104,10 @@ public abstract class MatrixNode {
     public void generateBodiesForFirstMatrixNode() {
         while (limitBody.getValue().isSmallerThan(valueLimit)) {
             BodyNode bodyProvider = limitBody.getBodyNode().getLargerBodyNode();
-            limitBody.setLargerBody(Body.builder().bodyNode(bodyProvider).parent(null).value(bodyProvider.getValue())
-                    .factor(bodyProvider.getFactor()).smallerBody(limitBody).largerBody(null).build());
-            limitBody = limitBody.getLargerBody();
+            limitBody = Body.builder().bodyNode(bodyProvider).parent(null).value(bodyProvider.getValue())
+                    .factor(bodyProvider.getFactor()).build();
             bodyProvider.setSmallestActiveBody(limitBody);
+            bodyProvider.setLargestActiveBody(limitBody);
         }
     }
 

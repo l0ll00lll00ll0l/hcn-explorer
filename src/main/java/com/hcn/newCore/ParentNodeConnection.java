@@ -64,10 +64,14 @@ public class ParentNodeConnection {
     }
 
     public void generateBodies(ScientificNumber valueLimit, List<Body> generatedBodies) {
+
+        log.debug("   - PNC {}", limitBody);
         if (limitBody != null) {
+            log.debug("   - PNC na {}", limitBody.getParent().getNextActiveBody());
             if (limitBody.getParent().getNextActiveBody() != null) {
                 Body parentBody = limitBody.getParent().getNextActiveBody();
                 ScientificNumber extensionLimit = valueLimit.divide(localNode.getValue());
+                log.debug("   generating bodies for bodyNode {} at {} extensionLimit: {}", parentBody, this, extensionLimit);
                 while (parentBody != null && parentBody.getValue().isNotBiggerThan(extensionLimit)) {
                     generatedBodies.add(createBody(parentBody));
                     parentBody = parentBody.getNextActiveBody();

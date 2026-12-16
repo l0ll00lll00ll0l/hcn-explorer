@@ -71,15 +71,6 @@ public class MatrixSerializer {
         }
     }
 
-
-    private void resetHcnGeneratorHcns(Matrix matrix) {
-        Body hcnGenerator = TransitionNode.lastTransition.getLimitBody();
-        while (hcnGenerator != null) {
-            resetBodyHcnTempIds(hcnGenerator);
-            hcnGenerator = hcnGenerator.getLargerBody();
-        }
-    }
-
     private void resetRefIntervalBodiesAndHcns(Matrix matrix) {
         if (ActiveInterval.getCurrentActiveInterval() != null) {
             /*

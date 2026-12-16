@@ -26,8 +26,6 @@ public class Body implements Comparable<Body>{
     private OffspringState offspringState;
     @Builder.Default
     private Integer tempId = null;
-    private Body smallerBody;
-    private Body largerBody;
     @Builder.Default
     private Body nextActiveBody = null;
     private DbBody dbBody;
