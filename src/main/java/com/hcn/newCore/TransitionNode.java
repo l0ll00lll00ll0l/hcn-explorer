@@ -39,8 +39,6 @@ public class TransitionNode extends MatrixNode{
         lastTransition.limitBody.setParentNodeConnection(lastTransition.smallestExtendableBodyNode.getFirstPnc());
         lastTransition.smallestExtendableBodyNode.setSmallestActiveBody(lastTransition.limitBody);
         lastTransition.smallestExtendableBodyNode.setLargestActiveBody(lastTransition.limitBody);
-        lastTransition.smallestActiveBody = lastTransition.limitBody;
-        lastTransition.smallestActiveBody.setOffspringState(OffspringState.SUPERIOR_OFFSPRING);
         ApiNode.getLastApiNode().getLimitBody().getActtiveOffsprings().add(lastTransition.limitBody);
         ApiNode.getLastApiNode().getLimitBody().getOffsprings().add(lastTransition.limitBody);
         //Body.getBodyBuffer().add(lastTransition.limitBody);
@@ -60,7 +58,7 @@ public class TransitionNode extends MatrixNode{
         //ScientificNumber lastActivityLimit = lastTransition.valueLimit.divide(new ScientificNumber(2, 0));
         //Body newActiveBody = lastTransition.limitBody;
 
-        log.debug("Generated bodies: {}", lastTransition.getGeneratedBodies());
+        //log.debug("Generated bodies: {}", lastTransition.getGeneratedBodies());
         //Body.getBodyBuffer().addAll(lastTransition.getGeneratedBodies());
         return new ArrayList<>(lastTransition.getGeneratedBodies());
     }
@@ -141,7 +139,7 @@ public class TransitionNode extends MatrixNode{
             }
 
             if (bodyNodeToRecalculateValues.getDiscardedOffsprings().size() > 0) {
-                log.debug(" list: {}", bodyNodeToRecalculateValues.getDiscardedOffsprings());
+                //log.debug(" list: {}", bodyNodeToRecalculateValues.getDiscardedOffsprings());
             }
             bodyNodeToRecalculateValues.getDiscardedOffsprings().forEach(offspring -> {
                 offspring.setValue(offspring.getValue().multiply(valueMultiplier));
@@ -154,7 +152,7 @@ public class TransitionNode extends MatrixNode{
             bodyNodeToRecalculateValues = bodyNodeToRecalculateValues.getLargerBodyNode();
         }
         generatedBodies.forEach(generatedBody -> {
-            log.debug("generatedBody {}", generatedBody);
+            //log.debug("generatedBody {}", generatedBody);
             generatedBody.setValue(generatedBody.getValue().multiply(valueMultiplier));
             generatedBody.setFactor(generatedBody.getFactor().multiply(factorMultiplier));
         });

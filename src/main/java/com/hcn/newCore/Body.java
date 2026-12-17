@@ -23,7 +23,6 @@ public class Body implements Comparable<Body>{
     private Body parent;
     private final List<Body> acttiveOffsprings = new ArrayList<>();
     private final List<Body> offsprings = new ArrayList<>();
-    private OffspringState offspringState;
     @Builder.Default
     private Integer tempId = null;
     @Builder.Default

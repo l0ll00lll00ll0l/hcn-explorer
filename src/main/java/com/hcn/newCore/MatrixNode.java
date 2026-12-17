@@ -18,7 +18,6 @@ public abstract class MatrixNode {
     protected MatrixNode prevMatrixNode;
     protected MatrixNode nextMatrixNode;
     protected Integer tempId;
-    protected Body smallestActiveBody;
     protected Body limitBody;
     protected BodyNode nextBodyNode;
     protected BodyNode smallestExtendableBodyNode;
@@ -42,24 +41,25 @@ public abstract class MatrixNode {
 
         generatedBodies.clear();
 
+        //log.debug("GENERATING BODIES AT {}", this);
         if (isNextBodyNodeReadyToJoin()) {
-            log.debug("joining new bodyNode {} at {} generatedBodies: {}", nextBodyNode, this, generatedBodies);
+            //log.debug("joining new bodyNode {} at {} generatedBodies: {}", nextBodyNode, this, generatedBodies);
             generatedBodies.add(nextBodyNode.getSmallestActiveParentNodeConnection().getLimitBody());
-            log.debug("2joining new bodyNode {} at {} generatedBodies: {}", nextBodyNode, this, generatedBodies);
+            //log.debug("2joining new bodyNode {} at {} generatedBodies: {}", nextBodyNode, this, generatedBodies);
             createNextBodyNode();
-            log.debug("3joining new bodyNode {} at {} generatedBodies: {}", nextBodyNode, this, generatedBodies);
+            //log.debug("3joining new bodyNode {} at {} generatedBodies: {}", nextBodyNode, this, generatedBodies);
             generatedBodies.addAll(largestExtendableBodyNode.generateBodiesForBodyNode(valueLimit));
-            log.debug("4joining new bodyNode {} at {} generatedBodies: {}", nextBodyNode, this, generatedBodies);
+            //log.debug("4joining new bodyNode {} at {} generatedBodies: {}", nextBodyNode, this, generatedBodies);
         }
 
         BodyNode bodyProvider = getSmallestExtendableBodyNode();
         while (bodyProvider != nextBodyNode) {
-            log.debug("generating bodies for bodyNode {} at {}", bodyProvider, this);
+            //log.debug("generating bodies for bodyNode {} at {}", bodyProvider, this);
             generatedBodies.addAll(bodyProvider.generateBodiesForBodyNode(valueLimit));
             bodyProvider = bodyProvider.getLargerBodyNode();
         }
 
-        log.debug(" generating bodies at {} - {}", this, generatedBodies);
+        //log.debug(" generating bodies at {} - {}", this, generatedBodies);
         Set<Body> discardedBodies = new HashSet<>();
         for (Body generatedBody : generatedBodies) {
 
@@ -116,12 +116,14 @@ public abstract class MatrixNode {
     protected boolean isJoiningPncCreated() {
         if (nextBodyNode.getNextActiveParentNodeConnection() == null) {
             BodyNode smallestSuitableBodyProvider = prevMatrixNode.smallestProviderBodyNode;
+            //log.debug(" 1 smallestSuitableBodyProvider: {}", smallestSuitableBodyProvider);
             while (smallestSuitableBodyProvider != null) {
                 if (isParentBodyNodeIsSuitableForNextBodyNode(smallestSuitableBodyProvider)) {
                     if (smallestSuitableBodyProvider.getSmallestActiveBody() != null) {
                         nextBodyNode.setFirstPnc(ParentNodeConnection.builder().localNode(nextBodyNode).parentBodyProvider(smallestSuitableBodyProvider).prevPnc(null).build());
                         nextBodyNode.setNextActiveParentNodeConnection(nextBodyNode.getFirstPnc());
                         smallestSuitableBodyProvider.getOffSpringPncs().add(nextBodyNode.getFirstPnc());
+                        //log.debug(" 2 smallestSuitableBodyProvider: {}", smallestSuitableBodyProvider);
                         //log.debug(" nextBodyNode pcn create: {}", nextBodyNode.getFirstPnc());
                         return true;
                     }
@@ -146,6 +148,7 @@ public abstract class MatrixNode {
     protected boolean isJoiningParentBodyCreated() {
 
         if (isJoiningPncCreated()) {
+            //log.debug("nextBodyNode.getNextActiveParentNodeConnection().getJoiningParentBody(): {}", nextBodyNode.getNextActiveParentNodeConnection().getJoiningParentBody());
             if (nextBodyNode.getNextActiveParentNodeConnection().getJoiningParentBody() != null) {
                 return true;
             } else if (nextBodyNode.getNextActiveParentNodeConnection().getParentBodyProvider().getSmallestActiveBody() != null) {
@@ -158,8 +161,10 @@ public abstract class MatrixNode {
 
     protected boolean isNextBodyNodeReadyToJoin() {
 
+        //log.debug("nextBodyNode.getNextActiveParentNodeConnection(): {}", nextBodyNode.getNextActiveParentNodeConnection());
         if (isJoiningParentBodyCreated()) {
             ScientificNumber joiningValue = nextBodyNode.getNextActiveParentNodeConnection().calculateJoiningValue();
+            //log.debug("joiningValue: {}", joiningValue);
             if (joiningValue.isNotBiggerThan(valueLimit)) {
                 nextBodyNode.setSmallestActiveParentNodeConnection(nextBodyNode.getNextActiveParentNodeConnection());
                 nextBodyNode.setLargeestActiveParentNodeConnection(nextBodyNode.getNextActiveParentNodeConnection());

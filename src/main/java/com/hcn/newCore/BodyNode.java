@@ -91,7 +91,7 @@ public class BodyNode {
             //log.debug("   - Next PNC allowed");
             largeestActiveParentNodeConnection.attemptNextPnc(valueLimit, generatedBodies);
         }
-        log.debug("   attemptNextPnc done, smallestActiveParentNodeConnection: {}", smallestActiveParentNodeConnection);
+        //log.debug("   attemptNextPnc done, smallestActiveParentNodeConnection: {}", smallestActiveParentNodeConnection);
         ParentNodeConnection pnc = smallestActiveParentNodeConnection;
         while (pnc != null && pnc.getLimitBody() != null) {
             pnc.generateBodies(valueLimit, generatedBodies);
@@ -107,8 +107,20 @@ public class BodyNode {
         }
         if (offSpringPncs.isEmpty()) {
             if (parentNode.getSmallestProviderBodyNode().equals(this)) {
+
+                ParentNodeConnection activePnc = parentNode.getSmallestProviderBodyNode().getSmallestActiveParentNodeConnection();
+                while (activePnc != null) {
+                    activePnc.getParentBodyProvider().getOffSpringPncs().remove(activePnc);
+                    //log.debug("New active pnc removal: {}", activePnc);
+                    activePnc = activePnc.getNextPnc();
+                }
+
+                if (parentNode.getSmallestProviderBodyNode().getNextActiveParentNodeConnection() != null) {
+                    parentNode.getSmallestProviderBodyNode().getNextActiveParentNodeConnection().getParentBodyProvider().getOffSpringPncs().remove(parentNode.getSmallestProviderBodyNode().getNextActiveParentNodeConnection());
+                }
+                //log.debug("nextpnc: {}", parentNode.getSmallestProviderBodyNode().getNextActiveParentNodeConnection());
                 parentNode.setSmallestProviderBodyNode(largerBodyNode);
-                log.debug(" setSmallestProviderBodyNode: {}", largerBodyNode);
+                //log.debug(" setSmallestProviderBodyNode: {}", largerBodyNode);
             }
         }
     }

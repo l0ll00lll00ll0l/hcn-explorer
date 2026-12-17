@@ -56,7 +56,7 @@ public class ParentNodeConnection {
                         localNode.setSmallestActiveParentNodeConnection(nextPnc);
                     }
                     generatedBodies.add(nextPnc.limitBody);
-                    log.debug("  nextPnc joined with {}", nextPnc.limitBody);
+                    //log.debug("  nextPnc joined with {}", nextPnc.limitBody);
                     nextPnc.attemptNextPnc(valueLimit, generatedBodies);
                 }
             }
@@ -69,20 +69,20 @@ public class ParentNodeConnection {
 
     public void generateBodies(ScientificNumber valueLimit, List<Body> generatedBodies) {
 
-        log.debug("   - PNC {}", limitBody);
+        //log.debug("   - PNC {}", limitBody);
         if (limitBody != null) {
-            log.debug("   - PNC na {}", limitBody.getParent().getNextActiveBody());
+            //log.debug("   - PNC na {}", limitBody.getParent().getNextActiveBody());
             if (limitBody.getParent().getNextActiveBody() != null) {
                 Body parentBody = limitBody.getParent().getNextActiveBody();
                 ScientificNumber extensionLimit = valueLimit.divide(localNode.getValue());
-                log.debug("   generating bodies for bodyNode {} at {} extensionLimit: {}", parentBody, this, extensionLimit);
+                //log.debug("   generating bodies for bodyNode {} at {} extensionLimit: {}", parentBody, this, extensionLimit);
                 while (parentBody != null && parentBody.getValue().isNotBiggerThan(extensionLimit)) {
                     generatedBodies.add(createBody(parentBody));
                     parentBody = parentBody.getNextActiveBody();
                 }
             } else {
                 if (!parentBodyProvider.isExtendable()) {
-                    log.debug("   - PNC parentBodyProvider {} is not extendable", parentBodyProvider);
+                    //log.debug("   - PNC parentBodyProvider {} is not extendable", parentBodyProvider);
                     parentBodyProvider.deletePcnConnection(this);
                     if (localNode.getSmallestActiveParentNodeConnection().equals(this)) {
                         localNode.setSmallestActiveParentNodeConnection(nextPnc);
