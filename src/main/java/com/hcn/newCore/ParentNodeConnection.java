@@ -14,7 +14,7 @@ import java.util.List;
 public class ParentNodeConnection {
 
     private BodyNode localNode;
-    private final BodyNode parentBodyProvider;
+    private BodyNode parentBodyProvider;
     private final ParentNodeConnection prevPnc;
     private Body limitBody;
     @Builder.Default

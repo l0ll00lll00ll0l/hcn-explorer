@@ -52,6 +52,16 @@ public class BodyNode {
         return counter;
     }
 
+    public List<Body> getActiveBodies() {
+        List<Body> activeBodies = new ArrayList<>();
+        Body walker = smallestActiveBody;
+        while (walker != null) {
+            activeBodies.add(walker);
+            walker = walker.getNextActiveBody();
+        }
+        return activeBodies;
+    }
+
     public boolean isExtendable() {
         if (parentNode.getPrevMatrixNode() == null) {return false;}
         if (parentNode.getSmallestExtendableBodyNode().bodyNodeId > bodyNodeId) {return false;}
@@ -106,7 +116,7 @@ public class BodyNode {
             parentNode.setSmallestExtendableBodyNode(largerBodyNode);
         }
         if (offSpringPncs.isEmpty()) {
-            if (parentNode.getSmallestProviderBodyNode().equals(this)) {
+            if (this.equals(parentNode.getSmallestProviderBodyNode())) {
 
                 ParentNodeConnection activePnc = parentNode.getSmallestProviderBodyNode().getSmallestActiveParentNodeConnection();
                 while (activePnc != null) {
