@@ -8,41 +8,39 @@
                 <div class="matrix-box-header" th:text="${node.firstPrime != null ? node.firstPrime.intValue : '?'}"></div>
                 <div class="matrix-box-content">
                     <div th:each="bn : ${bodyNodesPerNode[iter.index]}" class="transition-panel"
-                         th:style="'cursor:pointer; background:' + ${bn.bg()} + '; display:flex; align-items:center; gap:6px;'"
+                         th:style="'cursor:pointer; display:flex; align-items:center; gap:6px;'"
                          th:onclick="'openBodyNode(' + ${iter.index} + ',' + ${bn.bodyNodeId()} + ')'">
-                        <span class="transition-id" style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;border:2px solid #333;font-weight:bold;" th:text="${bn.bodyNodeId()}"></span>
-                        <span th:text="'v=' + ${bn.value()} + ' f=' + ${bn.factor()}"></span>
-                        <span th:text="${bn.activeOffspringCounter()}"></span>
+                        <span class="transition-id" th:style="'display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;border:2px solid #333;font-weight:bold;background:' + ${bn.bg()}" th:text="${bn.bodyNodeId()}"></span>
                         <div style="display:flex; flex-direction:column;">
                             <div th:each="pnc : ${bn.pncs()}" class="transition-panel" th:style="'margin:1px 0; background:' + ${pnc.bg()}">
                                 <span th:text="${pnc.parentBodyNodeId()}"></span>
-                                <span th:text="${pnc.limitBody()}"></span>
-                                <span th:text="${pnc.activeBodyCounter()}"></span>
                             </div>
                         </div>
                     </div>
                 </div>
-                <div class="matrix-box-footer" th:text="${node.firstPrime != null ? 'p' + node.firstPrime.index : 'p?'} + ' fl:' + ${node.valueLimit}"></div>
+                <div class="matrix-box-footer">
+                    <div style="font-weight: bold; margin-bottom: 3px;" th:text="${node.firstPrime != null ? 'p' + node.firstPrime.index : 'p?'}"></div>
+                    <div th:text="${node.valueLimit}"></div>
+                </div>
             </th:block>
             <th:block th:if="${node instanceof T(com.hcn.newCore.TransitionNode)}">
                 <div class="matrix-box-header" th:text="${node.firstPrime != null ? node.firstPrime.intValue : '?'} + ' → ' + ${node.lastPrime != null ? node.lastPrime.intValue : '?'}"></div>
                 <div class="matrix-box-content">
                     <div th:each="bn : ${bodyNodesPerNode[iter.index]}" class="transition-panel"
-                         th:style="'cursor:pointer; background:' + ${bn.bg()} + '; display:flex; align-items:center; gap:6px;'"
+                         th:style="'cursor:pointer; display:flex; align-items:center; gap:6px;'"
                          th:onclick="'openBodyNode(' + ${iter.index} + ',' + ${bn.bodyNodeId()} + ')'">
-                        <span class="transition-id" style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;border:2px solid #333;font-weight:bold;" th:text="${bn.bodyNodeId()}"></span>
-                        <span th:text="'v=' + ${bn.value()} + ' f=' + ${bn.factor()}"></span>
-                        <span th:text="${bn.activeOffspringCounter()}"></span>
+                        <span class="transition-id" th:style="'display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;border:2px solid #333;font-weight:bold;background:' + ${bn.bg()}" th:text="${bn.bodyNodeId()}"></span>
                         <div style="display:flex; flex-direction:column;">
                             <div th:each="pnc : ${bn.pncs()}" class="transition-panel" th:style="'margin:1px 0; background:' + ${pnc.bg()}">
                                 <span th:text="${pnc.parentBodyNodeId()}"></span>
-                                <span th:text="${pnc.limitBody()}"></span>
-                                <span th:text="${pnc.activeBodyCounter()}"></span>
                             </div>
                         </div>
                     </div>
                 </div>
-                <div class="matrix-box-footer" th:text="${node.firstPrime != null ? 'p' + node.firstPrime.index : 'p?'} + ' → ' + ${node.lastPrime != null ? 'p' + node.lastPrime.index : 'p?'} + ' fl:' + ${node.valueLimit}"></div>
+                <div class="matrix-box-footer">
+                    <div style="font-weight: bold; margin-bottom: 3px;" th:text="${node.firstPrime != null ? 'p' + node.firstPrime.index : 'p?'} + ' → ' + ${node.lastPrime != null ? 'p' + node.lastPrime.index : 'p?'}"></div>
+                    <div th:text="${node.valueLimit}"></div>
+                </div>
             </th:block>
         </div>
     </div>

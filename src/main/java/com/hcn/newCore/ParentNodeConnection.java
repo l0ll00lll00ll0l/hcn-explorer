@@ -30,37 +30,40 @@ public class ParentNodeConnection {
     }
 
     public void attemptNextPnc(ScientificNumber valueLimit, List<Body> generatedBodies) {
+        if (ensureNextPncExists() && isJoiningParentBodyDetermined()) {
+            ScientificNumber joiningValue = localNode.getNextActiveParentNodeConnection().calculateJoiningValue();
+            if (joiningValue.isNotBiggerThan(valueLimit)) {
+                nextPnc = localNode.getNextActiveParentNodeConnection();
+                localNode.setNextActiveParentNodeConnection(null);
+                nextPnc.createBody(nextPnc.parentBodyProvider.getSmallestActiveBody());
+                localNode.setLargestActiveParentNodeConnection(nextPnc);
+                if (localNode.getSmallestActiveParentNodeConnection() == null) {
+                    localNode.setSmallestActiveParentNodeConnection(nextPnc);
+                }
+                generatedBodies.add(nextPnc.limitBody);
+                nextPnc.attemptNextPnc(valueLimit, generatedBodies);
+            }
+        }
+    }
+
+    private boolean ensureNextPncExists() {
         if (localNode.getNextActiveParentNodeConnection() == null) {
             if (parentBodyProvider.getLargerBodyNode() != null) {
                 localNode.setNextActiveParentNodeConnection(ParentNodeConnection.builder().localNode(localNode)
                         .parentBodyProvider(parentBodyProvider.getLargerBodyNode()).prevPnc(this).build());
                 parentBodyProvider.getLargerBodyNode().getOffSpringPncs().add(localNode.getNextActiveParentNodeConnection());
-            }
-        }
+                return true;
+            } else {return false;}
+        } else {return true;}
+    }
 
-        if (localNode.getNextActiveParentNodeConnection() != null) {
-            if (localNode.getNextActiveParentNodeConnection().joiningParentBody == null) {
-                if (localNode.getNextActiveParentNodeConnection().parentBodyProvider.getSmallestActiveBody() != null) {
-                    localNode.getNextActiveParentNodeConnection().joiningParentBody = localNode.getNextActiveParentNodeConnection().parentBodyProvider.getSmallestActiveBody();
-                }
-            }
-
-            if (localNode.getNextActiveParentNodeConnection().joiningParentBody != null) {
-                ScientificNumber joiningValue = localNode.getNextActiveParentNodeConnection().calculateJoiningValue();
-                if (joiningValue.isNotBiggerThan(valueLimit)) {
-                    nextPnc = localNode.getNextActiveParentNodeConnection();
-                    localNode.setNextActiveParentNodeConnection(null);
-                    nextPnc.createBody(nextPnc.parentBodyProvider.getSmallestActiveBody());
-                    localNode.setLargeestActiveParentNodeConnection(nextPnc);
-                    if (localNode.getSmallestActiveParentNodeConnection() == null) {
-                        localNode.setSmallestActiveParentNodeConnection(nextPnc);
-                    }
-                    generatedBodies.add(nextPnc.limitBody);
-                    //log.debug("  nextPnc joined with {}", nextPnc.limitBody);
-                    nextPnc.attemptNextPnc(valueLimit, generatedBodies);
-                }
-            }
-        }
+    private boolean isJoiningParentBodyDetermined() {
+        if (localNode.getNextActiveParentNodeConnection().joiningParentBody == null) {
+            if (localNode.getNextActiveParentNodeConnection().parentBodyProvider.getSmallestActiveBody() != null) {
+                localNode.getNextActiveParentNodeConnection().joiningParentBody = localNode.getNextActiveParentNodeConnection().parentBodyProvider.getSmallestActiveBody();
+                return true;
+            } else {return false;}}
+        else {return true;}
     }
 
     public ScientificNumber calculateJoiningValue() {
@@ -69,25 +72,19 @@ public class ParentNodeConnection {
 
     public void generateBodies(ScientificNumber valueLimit, List<Body> generatedBodies) {
 
-        //log.debug("   - PNC {}", limitBody);
         if (limitBody != null) {
-            //log.debug("   - PNC na {}", limitBody.getParent().getNextActiveBody());
             if (limitBody.getParent().getNextActiveBody() != null) {
                 Body parentBody = limitBody.getParent().getNextActiveBody();
                 ScientificNumber extensionLimit = valueLimit.divide(localNode.getValue());
-                //log.debug("   generating bodies for bodyNode {} at {} extensionLimit: {}", parentBody, this, extensionLimit);
                 while (parentBody != null && parentBody.getValue().isNotBiggerThan(extensionLimit)) {
                     generatedBodies.add(createBody(parentBody));
                     parentBody = parentBody.getNextActiveBody();
                 }
             } else {
                 if (!parentBodyProvider.isExtendable()) {
-                    //log.debug("   - PNC parentBodyProvider {} is not extendable", parentBodyProvider);
                     parentBodyProvider.deletePcnConnection(this);
                     if (localNode.getSmallestActiveParentNodeConnection().equals(this)) {
                         localNode.setSmallestActiveParentNodeConnection(nextPnc);
-                    } else {
-                        log.error("THIS SHOULD NOOOOT HAPPEN I RECKON {}", this);
                     }
                 }
             }

@@ -18,12 +18,11 @@ import java.util.TreeSet;
 @Builder
 public class Matrix {
 
-    private static ScientificNumber targetValue;
-
+    private static int pollBodyCounter = 0;
 
     public static void reset() {
-        targetValue = null;
         passingCounter = 0;
+        pollBodyCounter = 0;
         resetGUICache();
     }
 
@@ -115,16 +114,10 @@ public class Matrix {
         }
     }
 
-
-    public static ScientificNumber getTargetValue() {
-        return targetValue;
-    }
-    public static int getPassingCounter() {
-        return passingCounter;
-    }
-    public static int getLastInterval() {
-        return ActiveInterval.getCurrentActiveInterval().getInterval();
-    }
+    public static int getPassingCounter() {return passingCounter;}
+    public static void increasePollBodyCounter() {pollBodyCounter++;}
+    public int getPollBodyCounter() {return pollBodyCounter;}
+    public static int getLastInterval() {return ActiveInterval.getCurrentActiveInterval().getInterval();}
     
     public static List<Body> GUIgetBodyNodeLeftPanelBodies(BodyNode bodyNode) {
         TreeSet<Body> matrixActiveBodies = new TreeSet<>(getAllMatrixNodeBodies(bodyNode.getParentNode()));
@@ -150,7 +143,7 @@ public class Matrix {
 
     public static TreeSet<Body> getAllMatrixNodeBodies(MatrixNode matrixNode) {
         TreeSet<Body> result = new TreeSet<>();
-        BodyNode activeBodyNode = matrixNode.getSmallestExtendableBodyNode();
+        BodyNode activeBodyNode = matrixNode.getSmallestProviderBodyNode();
         while (activeBodyNode != null) {
             result.addAll(GUIgetActiveBodies(activeBodyNode));
             activeBodyNode = activeBodyNode.getLargerBodyNode();
@@ -159,10 +152,8 @@ public class Matrix {
     }
 
     public static List<BodyNode> GUIgetExtendableBodyNodes(MatrixNode matrixNode) {
-        //log.info("GUIgetExtendableBodyNodes {}", matrixNode.getSmallestExtendableBodyNode());
         List<BodyNode> activeBodyNodes = new ArrayList<>();
         if (matrixNode.getSmallestExtendableBodyNode() == null) {
-            //log.info("GUIgetExtendableBodyNodes {}", matrixNode.getSmallestExtendableBodyNode());
             return activeBodyNodes;
         }
         BodyNode walker = matrixNode.getSmallestExtendableBodyNode();
@@ -189,9 +180,6 @@ public class Matrix {
             }
             return providerBodyNodes;
         } else {
-            //log.info("matrixNode: {}", matrixNode);
-            //log.info("matrixNode.getSmallestExtendableBodyNode(): {}", matrixNode.getSmallestExtendableBodyNode());
-            //log.info("matrixNode.getSmallestProviderBodyNode(): {}", matrixNode.getSmallestProviderBodyNode());
             BodyNode walker = matrixNode.getSmallestProviderBodyNode();
             while (walker != matrixNode.getSmallestExtendableBodyNode()) {
                 providerBodyNodes.add(walker);
@@ -209,7 +197,7 @@ public class Matrix {
         ParentNodeConnection walker = bodyNode.getSmallestActiveParentNodeConnection();
         while (walker != null) {
             activePncs.add(walker);
-            if (walker == bodyNode.getLargeestActiveParentNodeConnection()) break;
+            if (walker == bodyNode.getLargestActiveParentNodeConnection()) break;
             walker = walker.getNextPnc();
         }
         return activePncs;

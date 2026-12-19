@@ -6,9 +6,7 @@ import lombok.experimental.SuperBuilder;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
-import java.util.StringJoiner;
 
 @Slf4j
 @Getter
@@ -58,7 +56,6 @@ public class HcnGenerator implements Comparable<HcnGenerator> {
     }
 
     private final int id = ++idCounter;
-    //private final Body body;
     private final List<Integer> powerGroupPowers = new ArrayList<>();
     private final List<Integer> powerGroupIndexes = new ArrayList<>();
     private int[] head;
@@ -73,8 +70,6 @@ public class HcnGenerator implements Comparable<HcnGenerator> {
     public HcnGenerator(Body newHunterBody) {
         newHunterBody.createPowerGroups(this);
         createHeadAndTailArrays(newHunterBody);
-        //this.body = newHunterBody;
-        //determinePowerGroups(newHunterBody);
         this.value = newHunterBody.getValue();
         this.factor = newHunterBody.getFactor();
         this.previousHcnGenerator = lastHcnGenerator;
@@ -223,17 +218,4 @@ public class HcnGenerator implements Comparable<HcnGenerator> {
 
         return sb.toString();
     }
-
-    /*
-    public void deactivateCheck() {
-        if (!this.equals(RecorderBody.getFirstRecorder().getHunters().get(1).getHcnGenerator())) {
-            if (recorderBody == null) {
-                body.deactivate();
-            }
-            this.nextHcnGenerator.deactivateCheck();
-        }
-    }
-
-     */
-
 }

@@ -191,7 +191,7 @@ public class NewCoreController {
                         List<PncRow> pncs = new ArrayList<>();
                         List<ParentNodeConnection> activePncs = Matrix.GUIgetActivePncs(bn);
                         for (ParentNodeConnection pnc : activePncs) {
-                            pncs.add(0, new PncRow(pnc.getParentBodyProvider().getBodyNodeId(), pnc.getLimitBody() != null ? guiString(pnc.getLimitBody()) : "null", pnc.isHasActiveOffspring() ? "true" : "false", pnc.isExtendable() ? "#90ee90" : "#d0d0d0"));
+                            pncs.add(0, new PncRow(pnc.getParentBodyProvider().getBodyNodeId(), pnc.getLimitBody() != null ? guiString(pnc.getLimitBody()) : "null", pnc.isHasActiveOffspring() ? "true" : "false", !pnc.isExtendable() ? "#d0d0d0" : pnc.isHasActiveOffspring() ? "#90ee90" : "#add8e6"));
                         }
                         ParentNodeConnection nextActive = bn.getNextActiveParentNodeConnection();
                         if (nextActive != null) {
@@ -206,13 +206,13 @@ public class NewCoreController {
                         List<PncRow> pncs = new ArrayList<>();
                         List<ParentNodeConnection> activePncs = Matrix.GUIgetActivePncs(bn);
                         for (ParentNodeConnection pnc : activePncs) {
-                            pncs.add(0, new PncRow(pnc.getParentBodyProvider().getBodyNodeId(), pnc.getLimitBody() != null ? guiString(pnc.getLimitBody()) : "null", pnc.isHasActiveOffspring() ? "true" : "false", pnc.isExtendable() ? "#90ee90" : "#d0d0d0"));
+                            pncs.add(0, new PncRow(pnc.getParentBodyProvider().getBodyNodeId(), pnc.getLimitBody() != null ? guiString(pnc.getLimitBody()) : "null", pnc.isHasActiveOffspring() ? "true" : "false", !pnc.isExtendable() ? "#d0d0d0" : pnc.isHasActiveOffspring() ? "#90ee90" : "#add8e6"));
                         }
                         ParentNodeConnection nextActive = bn.getNextActiveParentNodeConnection();
                         if (nextActive != null) {
                             pncs.add(0, new PncRow(nextActive.getParentBodyProvider().getBodyNodeId(), nextActive.getJoiningParentBody() != null ? nextActive.calculateJoiningValue().toString() : "null", "", "white"));
                         }
-                        rows.add(0, new BodyNodeRow(bn.getBodyNodeId(), bn.getValue().toString(), bn.getFactor().toString(), pncs, bn.getActiveOffspringCounter(), "#90ee90"));
+                        rows.add(0, new BodyNodeRow(bn.getBodyNodeId(), bn.getValue().toString(), bn.getFactor().toString(), pncs, bn.getActiveOffspringCounter(), bn.getSmallestActiveBody() != null ? "#90ee90" : "#add8e6"));
                     }
                     BodyNode nextBodyNode = node.getNextBodyNode();
                     List<PncRow> pncs = new ArrayList<>();
@@ -596,10 +596,6 @@ public class NewCoreController {
     public List<Hcn> getGeneratedRecorderHcns(HcnGenerator hcnGenerator) {
         if (hcnGenerator.getRecorderBody() != null) return hcnGenerator.getRecorderBody().getGeneratedRecorderHcns();
         return List.of();
-    }
-
-    public ScientificNumber getCurrentIntervalTargetValue() {
-        return Matrix.getTargetValue();
     }
 
     public record ActiveIntervalHcnRow(String bodyChain, String lapi, String value, String factor, boolean firstOfInterval, boolean lastOfZone) {}
