@@ -17,8 +17,10 @@ public class BodyNode {
 
     private MatrixNode parentNode;
     private int bodyNodeId;
-    private BodyNode smallerBodyNode;
-    private BodyNode largerBodyNode;
+    @Builder.Default
+    private BodyNode smallerBodyNode = null;
+    @Builder.Default
+    private BodyNode largerBodyNode = null;
     private ScientificNumber value;
     private ScientificNumber factor;
     @Builder.Default
@@ -65,10 +67,7 @@ public class BodyNode {
     public boolean isExtendable() {
         if (parentNode.getPrevMatrixNode() == null) {return false;}
         if (parentNode.getSmallestExtendableBodyNode().bodyNodeId > bodyNodeId) {return false;}
-
-        Optional<ScientificNumber> extensionLimit = getExtensionLimit();
-        if (extensionLimit.isPresent() && parentNode.getValueLimit().isBiggerThan(extensionLimit.get())) {return false;}
-
+        if (hasBodyNodeExceededExtensionLimit()) {return false;}
         if (isNextPncAllowed()) {return true;}
 
         ParentNodeConnection parentNodeConnection = smallestActiveParentNodeConnection;
@@ -78,6 +77,12 @@ public class BodyNode {
         }
 
         return nextActiveParentNodeConnection.getPrevPnc().isExtendable();
+    }
+
+    public boolean hasBodyNodeExceededExtensionLimit() {
+        Optional<ScientificNumber> extensionLimit = getExtensionLimit();
+        if (extensionLimit.isPresent() && parentNode.getValueLimit().isBiggerThan(extensionLimit.get())) {return true;}
+        return false;
     }
 
     public Optional<ScientificNumber> getExtensionLimit() {
