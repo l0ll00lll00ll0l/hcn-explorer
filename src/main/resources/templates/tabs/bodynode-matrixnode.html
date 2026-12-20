@@ -2,9 +2,13 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
 <div th:fragment="content">
+    <style>
+        [id^="bodynode-bn-bar-"] .tab-btn.active { outline: 3px solid #e53935; outline-offset: -3px; font-weight: bold; }
+    </style>
     <div th:id="'bodynode-bn-bar-' + ${matrixNodeIdx}" style="margin-bottom:8px;">
         <button th:each="bn : ${bodyNodes}"
                 class="tab-btn"
+                th:style="${bodyNodeStyles.get(bn.bodyNodeId)}"
                 th:attr="data-subtab=${bn.bodyNodeId}"
                 th:onclick="'loadBodyNodeTab(' + ${matrixNodeIdx} + ',' + ${bn.bodyNodeId} + ')'"
                 th:text="${bn.bodyNodeId}"></button>

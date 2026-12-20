@@ -80,6 +80,8 @@ public class ApiNode extends MatrixNode {
         lastApiNode = this;
         limitBody = null;
 
+        //TODO activeBodeis for transitionFromBodyNode should be created from prevApis activeBody + transitionFromBodyNode until valluelimit
+
         if (nextMatrixNode.getSmallestExtendableBodyNode().getBodyNodeId() == firstPrime.getIndex()) {
             if (transitionNode.getSmallestExtendableBodyNode().equals(transitionNode.getLargestExtendableBodyNode())) {
                 createApiNodeWithForcedNextBodyNodeForTransition();
@@ -95,14 +97,54 @@ public class ApiNode extends MatrixNode {
         TransitionNode transitionNode = (TransitionNode) nextMatrixNode;
         transitionNode.updateBodyNodeValueAndFactorWithoutFirstPrime();
         createOnlyTransitionFromApiBpdyNode(transitionNode);
-        smallestExtendableBodyNode.setFirstPnc(ParentNodeConnection.builder().localNode(smallestExtendableBodyNode).hasActiveOffspring(true).parentBodyProvider(prevMatrixNode.smallestProviderBodyNode).build());
-        smallestExtendableBodyNode.setSmallestActiveParentNodeConnection(smallestExtendableBodyNode.getFirstPnc());
-        smallestExtendableBodyNode.setLargestActiveParentNodeConnection(smallestExtendableBodyNode.getSmallestActiveParentNodeConnection());
+
+        BodyNode deactivatedBodyNode = transitionNode.getSmallestProviderBodyNode();
+        while (deactivatedBodyNode.getSmallerBodyNode() != null) {
+            deactivatedBodyNode = deactivatedBodyNode.getSmallerBodyNode();
+        }
+        deactivatedBodyNode.getLargerBodyNode().setSmallerBodyNode(null);
+        deactivatedBodyNode.setLargerBodyNode(null);
+
+        resetPncConnectionsFromDeactivateTransitionBodyNode(deactivatedBodyNode);
+        updateActiveBodiesOfDeactivatedTransitionNode(deactivatedBodyNode);
         addNewApiPnsToNonImmediateTransitionNodes(transitionNode, transitionNode.smallestExtendableBodyNode);
         valueLimit = transitionNode.getValueLimit().divide(transitionNode.getSmallestExtendableBodyNode().getValue());
         updateBodiesForNonImmediateTransitionBodyNodes(transitionNode.smallestExtendableBodyNode, transitionNode);
         updateActiveBodiesForTransitionFromBodyNode();
         limitBody = smallestExtendableBodyNode.getLargestActiveBody();
+        log.debug("2: {}", smallestExtendableBodyNode.getDiscardedOffsprings());
+    }
+
+    private void updateActiveBodiesOfDeactivatedTransitionNode(BodyNode deactivatedBodyNode) {
+
+        for (Body body : deactivatedBodyNode.getActiveBodies()) {
+            if (body.getParentNodeConnection().equals(smallestExtendableBodyNode.getSmallestActiveParentNodeConnection())) {
+                //log.debug("body {}", body);
+                Body oldParent = body.getParent();
+                Body updatedActiveBody = smallestExtendableBodyNode.getSmallestActiveParentNodeConnection().createBody(oldParent);
+                transitionFromActiveBodies.put(updatedActiveBody.getValue(), updatedActiveBody);
+                //log.debug("updatedActiveBody {}", updatedActiveBody);
+            }
+        }
+
+        //List<Body> updatedDiscardedBodies = new ArrayList<>();
+        for (Body discardedBody : deactivatedBodyNode.getDiscardedOffsprings()) {
+            if (discardedBody.getParentNodeConnection().equals(smallestExtendableBodyNode.getSmallestActiveParentNodeConnection())) {
+                //log.debug("discardedBody {}", discardedBody);
+                Body oldParent = discardedBody.getParent();
+                Body updatedDiscardedBody = smallestExtendableBodyNode.getSmallestActiveParentNodeConnection().createBody(oldParent);
+                smallestExtendableBodyNode.getDiscardedOffsprings().add(updatedDiscardedBody);
+                //log.debug("updatedDiscardedBody {}", updatedDiscardedBody);
+            }
+        }
+        log.debug("1: {}", smallestExtendableBodyNode.getDiscardedOffsprings());
+    }
+
+    private void resetPncConnectionsFromDeactivateTransitionBodyNode(BodyNode deactivatedBodyNode) {
+        smallestExtendableBodyNode.setFirstPnc(deactivatedBodyNode.getSmallestActiveParentNodeConnection());
+        smallestExtendableBodyNode.getFirstPnc().setLocalNode(smallestExtendableBodyNode);
+        smallestExtendableBodyNode.setSmallestActiveParentNodeConnection(smallestExtendableBodyNode.getFirstPnc());
+        smallestExtendableBodyNode.setLargestActiveParentNodeConnection(smallestExtendableBodyNode.getSmallestActiveParentNodeConnection());
     }
 
     private void createOnlyTransitionFromApiBpdyNode(TransitionNode transitionNode) {
@@ -214,7 +256,19 @@ public class ApiNode extends MatrixNode {
             Body largerNodeActiveBody = transitionFromActiveBodies.get(higherApiNodeBodyValue);
 
             if (largerNodeActiveBody == null) {
-                largerNodeActiveBody = largestExtendableBodyNode.getSmallestActiveParentNodeConnection().createBody(oldParent);
+                for (Body discardedOffspring : largestExtendableBodyNode.getDiscardedOffsprings()) {
+                    if (discardedOffspring.getValue().isEqual(higherApiNodeBodyValue)) {
+                        largerNodeActiveBody = discardedOffspring;
+                    }
+                }
+
+                if (largerNodeActiveBody == null) {
+                    largerNodeActiveBody = largestExtendableBodyNode.getSmallestActiveParentNodeConnection().createBody(oldParent);
+                    log.debug("created offspring: {}", largerNodeActiveBody);
+                } else {
+                    log.debug("promoted discarded offspring: {}", largerNodeActiveBody);
+                    largestExtendableBodyNode.getDiscardedOffsprings().remove(largerNodeActiveBody);
+                }
                 transitionFromActiveBodies.put(higherApiNodeBodyValue, largerNodeActiveBody);
             }
 

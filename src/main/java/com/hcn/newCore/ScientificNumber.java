@@ -151,6 +151,7 @@ public class ScientificNumber implements Comparable<ScientificNumber> {
     public boolean isNotSmallerThan(ScientificNumber other) {
         return this.compareTo(other) >= 0;
     }
+    public boolean isEqual(ScientificNumber other) {return this.compareTo(other) == 0;}
 
     public double logBase(ScientificNumber base) {
         double logThis = Math.log(this.mantissa) + this.exponent * Math.log(10);

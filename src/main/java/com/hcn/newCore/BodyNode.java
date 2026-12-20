@@ -113,8 +113,7 @@ public class BodyNode {
         return generatedBodies;
     }
 
-    public void deletePcnConnection(ParentNodeConnection parentNodeConnection) {
-        offSpringPncs.remove(parentNodeConnection);
+    public void deactivate() {
         if (this.equals(parentNode.getSmallestExtendableBodyNode())) {parentNode.setSmallestExtendableBodyNode(largerBodyNode);}
         if (offSpringPncs.isEmpty()) {
             if (this.equals(parentNode.getSmallestProviderBodyNode())) {

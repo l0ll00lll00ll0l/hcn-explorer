@@ -140,6 +140,7 @@ public class NewCoreController {
                         : bodyNodes.get(0).getBodyNodeId());
         model.addAttribute("matrixNodeIdx", matrixNodeIdx);
         model.addAttribute("bodyNodes", bodyNodes);
+        model.addAttribute("bodyNodeStyles", getBodyNodeTabStyles(node));
         model.addAttribute("activeBodyNodeId", activeBodyNodeId);
         return "tabs/bodynode-matrixnode :: content";
     }
@@ -153,12 +154,10 @@ public class NewCoreController {
         int activeBodyNodeId = activeBodyNodePerMatrixNode.getOrDefault(matrixNodeIdx, -1);
         List<MatrixNode> chain = getMatrixChain();
         MatrixNode node = chain.get(activeMatrixNodeIdx);
-        BodyNode selected = node.getBodyNode(activeBodyNodeId);
+        List<BodyNode> bodyNodes = getBodyNodes(node);
+        BodyNode selected = bodyNodes.stream().filter(bn -> bn.getBodyNodeId() == activeBodyNodeId).findFirst().orElse(null);
         if (selected == null) selected = node.getLargestExtendableBodyNode();
-        if (selected == null) {
-            List<BodyNode> bodyNodes = getBodyNodes(node);
-            if (!bodyNodes.isEmpty()) selected = bodyNodes.get(0);
-        }
+        if (selected == null && !bodyNodes.isEmpty()) selected = bodyNodes.get(0);
         model.addAttribute("selectedBodyNode", selected);
         model.addAttribute("matrixNode", node);
         return "tabs/bodynode-detail :: content";
@@ -185,7 +184,7 @@ public class NewCoreController {
 
                 for (MatrixNode node : chain) {
                     List<BodyNodeRow> rows = new ArrayList<>();
-                    List<BodyNode> providerNodes = Matrix.GUIgetProviderBodyNodes(node);
+                    List<BodyNode> providerNodes = matrix.getProvidingOnlyBodyNodes(node);
 
                     for (BodyNode bn : providerNodes) {
                         List<PncRow> pncs = new ArrayList<>();
@@ -201,7 +200,7 @@ public class NewCoreController {
                     }
 
 
-                    List<BodyNode> activeNodes = Matrix.GUIgetExtendableBodyNodes(node);
+                    List<BodyNode> activeNodes = matrix.getExtendableBodyNodes(node);
                     for (BodyNode bn : activeNodes) {
                         List<PncRow> pncs = new ArrayList<>();
                         List<ParentNodeConnection> activePncs = Matrix.GUIgetActivePncs(bn);
@@ -663,9 +662,31 @@ public class NewCoreController {
 
     public List<BodyNode> getBodyNodes(MatrixNode node) {
         List<BodyNode> result = new ArrayList<>();
-        BodyNode walker = node.getSmallestProviderBodyNode();
-        while (walker != null) { result.add(0, walker); walker = walker.getLargerBodyNode(); }
+        result.add(node.getNextBodyNode());
+        List<BodyNode> extendable = new ArrayList<>(matrix.getExtendableBodyNodes(node));
+        Collections.reverse(extendable);
+        result.addAll(extendable);
+        List<BodyNode> providingOnly = new ArrayList<>(matrix.getProvidingOnlyBodyNodes(node));
+        Collections.reverse(providingOnly);
+        result.addAll(providingOnly);
+        result.addAll(matrix.getDeactivatedBodyNodes(node));
         return result;
+    }
+
+    public Map<Integer, String> getBodyNodeTabStyles(MatrixNode node) {
+        Map<Integer, String> styles = new HashMap<>();
+        BodyNode next = node.getNextBodyNode();
+        styles.put(next.getBodyNodeId(), "background:white; color:black;");
+        for (BodyNode bn : matrix.getExtendableBodyNodes(node)) {
+            styles.put(bn.getBodyNodeId(), "background:" + (bn.getSmallestActiveBody() != null ? "#90ee90" : "#add8e6") + "; color:black;");
+        }
+        for (BodyNode bn : matrix.getProvidingOnlyBodyNodes(node)) {
+            styles.put(bn.getBodyNodeId(), "background:#d0d0d0; color:black;");
+        }
+        for (BodyNode bn : matrix.getDeactivatedBodyNodes(node)) {
+            styles.put(bn.getBodyNodeId(), "background:black; color:white;");
+        }
+        return styles;
     }
 
     public int totalActiveBodyCount(MatrixNode node) {

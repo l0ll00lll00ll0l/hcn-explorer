@@ -126,67 +126,25 @@ public class Matrix {
     }
 
     public static List<Body> GUIgetBodyNodeRightPanelBodies(BodyNode bodyNode) {
-        TreeSet<Body> bodyNodeBodies = new TreeSet<>(GUIgetActiveBodies(bodyNode));
+        TreeSet<Body> bodyNodeBodies = new TreeSet<>(bodyNode.getActiveBodies());
         bodyNodeBodies.addAll(bodyNode.getDiscardedOffsprings());
         return new ArrayList<>(bodyNodeBodies);
     }
 
-    public static TreeSet<Body> GUIgetActiveBodies(BodyNode bodyNode) {
-        TreeSet<Body> result = new TreeSet<>();
-        Body walker = bodyNode.getSmallestActiveBody();
-        while (walker != null) {
-            result.add(walker);
-            walker = walker.getNextActiveBody();
-        }
-        return result;
-    }
-
     public static TreeSet<Body> getAllMatrixNodeBodies(MatrixNode matrixNode) {
         TreeSet<Body> result = new TreeSet<>();
-        BodyNode activeBodyNode = matrixNode.getSmallestProviderBodyNode();
-        while (activeBodyNode != null) {
-            result.addAll(GUIgetActiveBodies(activeBodyNode));
-            activeBodyNode = activeBodyNode.getLargerBodyNode();
+
+        for (BodyNode activeBodyNode : getDeactivatedBodyNodes(matrixNode)) {
+            result.addAll(activeBodyNode.getActiveBodies());
         }
+        for (BodyNode activeBodyNode : getProvidingOnlyBodyNodes(matrixNode)) {
+            result.addAll(activeBodyNode.getActiveBodies());
+        }
+        for (BodyNode activeBodyNode : getExtendableBodyNodes(matrixNode)) {
+            result.addAll(activeBodyNode.getActiveBodies());
+        }
+
         return result;
-    }
-
-    public static List<BodyNode> GUIgetExtendableBodyNodes(MatrixNode matrixNode) {
-        List<BodyNode> activeBodyNodes = new ArrayList<>();
-        if (matrixNode.getSmallestExtendableBodyNode() == null) {
-            return activeBodyNodes;
-        }
-        BodyNode walker = matrixNode.getSmallestExtendableBodyNode();
-        while (walker != matrixNode.getLargestExtendableBodyNode()) {
-            activeBodyNodes.add(walker);
-            walker = walker.getLargerBodyNode();
-        }
-        activeBodyNodes.add(matrixNode.getLargestExtendableBodyNode());
-        return activeBodyNodes;
-    }
-
-    public static List<BodyNode> GUIgetProviderBodyNodes(MatrixNode matrixNode) {
-        List<BodyNode> providerBodyNodes = new ArrayList<>();
-
-        if (matrixNode.getSmallestProviderBodyNode().equals(matrixNode.getSmallestExtendableBodyNode())) {
-            return providerBodyNodes;
-        }
-
-        if (matrixNode.getSmallestExtendableBodyNode() == null) {
-            BodyNode walker = matrixNode.getSmallestProviderBodyNode();
-            while (walker != matrixNode.getNextBodyNode()) {
-                providerBodyNodes.add(walker);
-                walker = walker.getLargerBodyNode();
-            }
-            return providerBodyNodes;
-        } else {
-            BodyNode walker = matrixNode.getSmallestProviderBodyNode();
-            while (walker != matrixNode.getSmallestExtendableBodyNode()) {
-                providerBodyNodes.add(walker);
-                walker = walker.getLargerBodyNode();
-            }
-            return providerBodyNodes;
-        }
     }
 
     public static List<ParentNodeConnection> GUIgetActivePncs(BodyNode bodyNode) {
@@ -228,5 +186,53 @@ public class Matrix {
             walker = walker.getNextPnc();
         }
         return deactivatedPncs;
+    }
+
+    public static List<BodyNode> getDeactivatedBodyNodes(MatrixNode matrixNode) {
+        List<BodyNode> deactivatedBodies = new ArrayList<>();
+        if (matrixNode.getSmallestProviderBodyNode().getSmallerBodyNode() == null) {
+            return deactivatedBodies;
+        }
+        BodyNode deactivatedBodyNode = matrixNode.getSmallestProviderBodyNode().getSmallerBodyNode();
+        while (deactivatedBodyNode != null) {
+            deactivatedBodies.add(deactivatedBodyNode);
+            deactivatedBodyNode = deactivatedBodyNode.getSmallerBodyNode();
+        }
+        return deactivatedBodies;
+    }
+
+    public static List<BodyNode> getProvidingOnlyBodyNodes(MatrixNode matrixNode) {
+        List<BodyNode> providingOnlyBodyNodes = new ArrayList<>();
+
+        if (matrixNode.getSmallestExtendableBodyNode() == null) {
+            BodyNode providingOnlyBodyNode = matrixNode.getSmallestProviderBodyNode();
+            while (providingOnlyBodyNode != matrixNode.getNextBodyNode()) {
+                providingOnlyBodyNodes.add(providingOnlyBodyNode);
+                providingOnlyBodyNode = providingOnlyBodyNode.getLargerBodyNode();
+            }
+            return providingOnlyBodyNodes;
+        } else {
+            if (matrixNode.getSmallestExtendableBodyNode().equals(matrixNode.getSmallestProviderBodyNode())) {
+                return providingOnlyBodyNodes;
+            } else {
+                BodyNode providingOnlyBodyNode = matrixNode.getSmallestProviderBodyNode();
+                while (!providingOnlyBodyNode.equals(matrixNode.getSmallestExtendableBodyNode())) {
+                    providingOnlyBodyNodes.add(providingOnlyBodyNode);
+                    providingOnlyBodyNode = providingOnlyBodyNode.getLargerBodyNode();
+                }
+                return providingOnlyBodyNodes;
+            }
+        }
+    }
+
+    public static List<BodyNode> getExtendableBodyNodes(MatrixNode matrixNode) {
+        List<BodyNode> extendableBodyNodes = new ArrayList<>();
+        if (matrixNode.getSmallestExtendableBodyNode() == null) {return extendableBodyNodes;}
+        BodyNode extendableBodyNode = matrixNode.getSmallestExtendableBodyNode();
+        while (extendableBodyNode != matrixNode.getNextBodyNode()) {
+            extendableBodyNodes.add(extendableBodyNode);
+            extendableBodyNode = extendableBodyNode.getLargerBodyNode();
+        }
+        return extendableBodyNodes;
     }
 }

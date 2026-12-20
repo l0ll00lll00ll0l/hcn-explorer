@@ -82,7 +82,8 @@ public class ParentNodeConnection {
                 }
             } else {
                 if (!parentBodyProvider.isExtendable()) {
-                    parentBodyProvider.deletePcnConnection(this);
+                    parentBodyProvider.getOffSpringPncs().remove(this);
+                    parentBodyProvider.deactivate();
                     if (localNode.getSmallestActiveParentNodeConnection().equals(this)) {
                         localNode.setSmallestActiveParentNodeConnection(nextPnc);
                     }
