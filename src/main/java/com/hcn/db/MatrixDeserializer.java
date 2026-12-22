@@ -279,7 +279,7 @@ public class MatrixDeserializer {
     private void buildOffsprings() {
         for (Body body : bodyMap.values()) {
             if (body.getBodyNode() == null || body.getParent() == null) continue;
-            body.getParent().getActtiveOffsprings().add(body);
+            //body.getParent().getActtiveOffsprings().add(body);
         }
     }
 

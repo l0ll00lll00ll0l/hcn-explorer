@@ -21,8 +21,8 @@ public class Body implements Comparable<Body>{
     private ScientificNumber value;
     private ScientificNumber factor;
     private Body parent;
-    private final List<Body> acttiveOffsprings = new ArrayList<>();
-    private final List<Body> offsprings = new ArrayList<>();
+    private final List<Body> superiorOffSprings = new ArrayList<>();
+    private final List<Body> discardedOffSprings = new ArrayList<>();
     @Builder.Default
     private Integer tempId = null;
     @Builder.Default
@@ -93,14 +93,5 @@ public class Body implements Comparable<Body>{
             hcnGenerator.getPowerGroupPowers().add(bodyNode.getBodyNodeId());
             hcnGenerator.getPowerGroupIndexes().add(0);
         }
-    }
-
-    public Body getOffspringByBodyNode(BodyNode nextBodyNode) {
-        for (Body offspring : offsprings) {
-            if (offspring.bodyNode.equals(nextBodyNode)) {
-                return offspring;
-            }
-        }
-        return null;
     }
 }

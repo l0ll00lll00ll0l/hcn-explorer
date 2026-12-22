@@ -80,10 +80,12 @@ public abstract class MatrixNode {
                     generatedBody.getBodyNode().setLargestActiveBody(generatedBody);
                 }
                 generatedBody.getParentNodeConnection().setHasActiveOffspring(true);
+                generatedBody.getParent().getSuperiorOffSprings().add(generatedBody);
                 limitBody = generatedBody;
             } else {
                 generatedBody.getBodyNode().getDiscardedOffsprings().add(generatedBody);
                 discardedBodies.add(generatedBody);
+                generatedBody.getParent().getDiscardedOffSprings().add(generatedBody);
             }
         }
 

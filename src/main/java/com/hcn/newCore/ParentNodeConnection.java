@@ -100,7 +100,6 @@ public class ParentNodeConnection {
         limitBody = Body.builder().bodyNode(localNode).parent(parentBody)
                 .value(localNode.getValue().multiply(parentBody.getValue()))
                 .factor(localNode.getFactor().multiply(parentBody.getFactor())).parentNodeConnection(this).build();
-        parentBody.getOffsprings().add(limitBody);
         return limitBody;
     }
 }
