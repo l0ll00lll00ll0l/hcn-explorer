@@ -10,6 +10,7 @@ import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.TreeMap;
 import java.util.TreeSet;
 
 @Slf4j
@@ -127,7 +128,27 @@ public class Matrix {
 
     public static List<Body> GUIgetBodyNodeRightPanelBodies(BodyNode bodyNode) {
         TreeSet<Body> bodyNodeBodies = new TreeSet<>(bodyNode.getActiveBodies());
-        bodyNodeBodies.addAll(bodyNode.getDiscardedOffsprings());
+        if (bodyNode.getSmallestActiveBody() != null) {
+            bodyNode.getDiscardedOffsprings().forEach(discardedOffspring -> {
+                if (discardedOffspring.getValue().isBiggerThan(bodyNode.getSmallestActiveBody().getValue())) {
+                    bodyNodeBodies.add(discardedOffspring);
+                }
+            });
+        }
+        return new ArrayList<>(bodyNodeBodies);
+    }
+
+    public static List<Body> GUIgetBodyNodeRightPanelDeactBodies(BodyNode bodyNode) {
+        TreeSet<Body> bodyNodeBodies = new TreeSet<>(bodyNode.getDeactivatedBodies());
+        if (bodyNode.getSmallestActiveBody() != null) {
+            bodyNode.getDiscardedOffsprings().forEach(discardedOffspring -> {
+                if (discardedOffspring.getValue().isNotBiggerThan(bodyNode.getSmallestActiveBody().getValue())) {
+                    bodyNodeBodies.add(discardedOffspring);
+                }
+            });
+        } else {
+            bodyNodeBodies.addAll(bodyNode.getDiscardedOffsprings());
+        }
         return new ArrayList<>(bodyNodeBodies);
     }
 
@@ -136,12 +157,15 @@ public class Matrix {
 
         for (BodyNode activeBodyNode : getDeactivatedBodyNodes(matrixNode)) {
             result.addAll(activeBodyNode.getActiveBodies());
+            result.addAll(activeBodyNode.getDeactivatedBodies());
         }
         for (BodyNode activeBodyNode : getProvidingOnlyBodyNodes(matrixNode)) {
             result.addAll(activeBodyNode.getActiveBodies());
+            result.addAll(activeBodyNode.getDeactivatedBodies());
         }
         for (BodyNode activeBodyNode : getExtendableBodyNodes(matrixNode)) {
             result.addAll(activeBodyNode.getActiveBodies());
+            result.addAll(activeBodyNode.getDeactivatedBodies());
         }
 
         return result;
@@ -234,5 +258,17 @@ public class Matrix {
             extendableBodyNode = extendableBodyNode.getLargerBodyNode();
         }
         return extendableBodyNodes;
+    }
+
+    public static TreeMap<Integer, Boolean> getOffspringMap(Body body) {
+        TreeMap<Integer, Boolean> offspringMap = new TreeMap<>();
+
+        body.getSuperiorOffSprings().forEach(offspring -> {
+            offspringMap.put(offspring.getBodyNode().getBodyNodeId(), true);
+        });
+        body.getDiscardedOffSprings().forEach(offspring -> {
+            offspringMap.put(offspring.getBodyNode().getBodyNodeId(), false);
+        });
+        return offspringMap;
     }
 }

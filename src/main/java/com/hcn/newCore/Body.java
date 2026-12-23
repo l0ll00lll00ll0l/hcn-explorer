@@ -27,8 +27,12 @@ public class Body implements Comparable<Body>{
     private Integer tempId = null;
     @Builder.Default
     private Body nextActiveBody = null;
+    @Builder.Default
+    private Body prevActiveBody = null;
     private DbBody dbBody;
     private ParentNodeConnection parentNodeConnection;
+    @Builder.Default
+    private boolean extendable = true;
 
     public DbBody getDbBody() {
         if (dbBody == null) {
@@ -40,6 +44,10 @@ public class Body implements Comparable<Body>{
     @Override
     public int compareTo(Body other) {
         return this.value.compareTo(other.value);
+    }
+
+    public boolean isRecorder() {
+        return nextActiveBody != null || prevActiveBody != null || this.equals(bodyNode.getSmallestActiveBody());
     }
 
     @Override
@@ -92,6 +100,18 @@ public class Body implements Comparable<Body>{
         } else {
             hcnGenerator.getPowerGroupPowers().add(bodyNode.getBodyNodeId());
             hcnGenerator.getPowerGroupIndexes().add(0);
+        }
+    }
+
+    public void deactivate() {
+        extendable = false;
+
+        if (bodyNode.getParentNode().getPrevMatrixNode() != null) {
+            if (this.equals(bodyNode.getSmallestActiveBody())) {
+                while (bodyNode.getSmallestActiveBody() != null && !bodyNode.getSmallestActiveBody().extendable) {
+                    bodyNode.setSmallestActiveBody(bodyNode.getSmallestActiveBody().getNextActiveBody());
+                }
+            }
         }
     }
 }

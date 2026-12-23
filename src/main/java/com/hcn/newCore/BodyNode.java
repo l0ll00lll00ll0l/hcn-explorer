@@ -54,9 +54,26 @@ public class BodyNode {
         return counter;
     }
 
+    public List<Body> getDeactivatedBodies() {
+        List<Body> deactivatedBodies = new ArrayList<>();
+        if (smallestActiveBody == null) {
+            return deactivatedBodies;
+        }
+        Body walker = smallestActiveBody;
+
+
+        while (walker.getPrevActiveBody() != null) {
+            walker = walker.getPrevActiveBody();
+            deactivatedBodies.add(0, walker);
+        }
+
+        return deactivatedBodies;
+    }
     public List<Body> getActiveBodies() {
         List<Body> activeBodies = new ArrayList<>();
+
         Body walker = smallestActiveBody;
+
         while (walker != null) {
             activeBodies.add(walker);
             walker = walker.getNextActiveBody();

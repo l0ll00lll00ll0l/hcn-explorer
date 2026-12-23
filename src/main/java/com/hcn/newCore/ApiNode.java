@@ -134,13 +134,7 @@ public class ApiNode extends MatrixNode {
         }
 
         if (!updatedTransitionToApiNodeActiveBodies.isEmpty()) {
-            smallestProviderBodyNode.getSmallerBodyNode().setSmallestActiveBody(updatedTransitionToApiNodeActiveBodies.get(0));
-            smallestProviderBodyNode.getSmallerBodyNode().setLargestActiveBody(updatedTransitionToApiNodeActiveBodies.get(updatedTransitionToApiNodeActiveBodies.size() - 1));
-            Body prevActiveBody = updatedTransitionToApiNodeActiveBodies.remove(0);
-            for (Body body : updatedTransitionToApiNodeActiveBodies) {
-                prevActiveBody.setNextActiveBody(body);
-                prevActiveBody = body;
-            }
+            linkActiveBodies(smallestProviderBodyNode.getSmallerBodyNode(), updatedTransitionToApiNodeActiveBodies);
         }
 
         for (Body discardedBody : deactivatedBodyNode.getDiscardedOffsprings()) {
@@ -208,26 +202,24 @@ public class ApiNode extends MatrixNode {
 
     private void updateActiveBodiesForTransitionFromBodyNode() {
         if (!transitionFromActiveBodies.isEmpty()) {
-            largestExtendableBodyNode.setSmallestActiveBody(transitionFromActiveBodies.firstEntry().getValue());
-            largestExtendableBodyNode.setLargestActiveBody(transitionFromActiveBodies.lastEntry().getValue());
-            Body prevActive = largestExtendableBodyNode.getSmallestActiveBody();
-            transitionFromActiveBodies.remove(transitionFromActiveBodies.firstKey());
-            for (Body activeBody : transitionFromActiveBodies.values()) {
-                prevActive.setNextActiveBody(activeBody);
-                prevActive = activeBody;
-            }
+            linkActiveBodies(largestExtendableBodyNode, new ArrayList<>(transitionFromActiveBodies.values()));
+        }
+    }
+
+    private void linkActiveBodies(BodyNode bodyNode, List<Body> activeBodies) {
+        bodyNode.setSmallestActiveBody(activeBodies.get(0));
+        bodyNode.setLargestActiveBody(activeBodies.get(activeBodies.size() - 1));
+        Body prev = null;
+        for (Body activeBody : activeBodies) {
+            activeBody.setPrevActiveBody(prev);
+            activeBody.setNextActiveBody(null);
+            if (prev != null) {prev.setNextActiveBody(activeBody);}
+            prev = activeBody;
         }
     }
 
     private void updateActiveBodiesForImmediateTransitionBodyNode(BodyNode transitionBodyNodeToReset) {
-        transitionBodyNodeToReset.setSmallestActiveBody(mergedFirstTransitionActiveBodies.first());
-        transitionBodyNodeToReset.setLargestActiveBody(mergedFirstTransitionActiveBodies.last());
-        Body previousActiveBody = mergedFirstTransitionActiveBodies.first();
-        mergedFirstTransitionActiveBodies.remove(mergedFirstTransitionActiveBodies.first());
-        for (Body activeBody : mergedFirstTransitionActiveBodies) {
-            previousActiveBody.setNextActiveBody(activeBody);
-            previousActiveBody = activeBody;
-        }
+        linkActiveBodies(transitionBodyNodeToReset, new ArrayList<>(mergedFirstTransitionActiveBodies));
     }
 
     private void determineLimitBodyForApi() {
@@ -317,14 +309,7 @@ public class ApiNode extends MatrixNode {
         }
 
         if (!updatedActiveBodies.isEmpty()) {
-            extendableBodyNodeWithLargerConnection.setSmallestActiveBody(updatedActiveBodies.get(0));
-            extendableBodyNodeWithLargerConnection.setLargestActiveBody(updatedActiveBodies.get(updatedActiveBodies.size() - 1));
-            Body prevActive = updatedActiveBodies.get(0);
-            updatedActiveBodies.remove(0);
-            for (Body updatedActiveBody : updatedActiveBodies) {
-                prevActive.setNextActiveBody(updatedActiveBody);
-                prevActive = updatedActiveBody;
-            }
+            linkActiveBodies(extendableBodyNodeWithLargerConnection, updatedActiveBodies);
         }
     }
 
@@ -473,6 +458,7 @@ public class ApiNode extends MatrixNode {
             transitionBodyNode.setLargestActiveBody(newTransitionActiveBody);
         } else {
             transitionBodyNode.getLargestActiveBody().setNextActiveBody(newTransitionActiveBody);
+            newTransitionActiveBody.setPrevActiveBody(transitionBodyNode.getLargestActiveBody());
             transitionBodyNode.setLargestActiveBody(newTransitionActiveBody);
         }
     }
