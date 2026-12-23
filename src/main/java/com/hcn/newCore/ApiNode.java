@@ -28,6 +28,7 @@ public class ApiNode extends MatrixNode {
         lastApiNode.limitBody = Body.builder().bodyNode(lastApiNode.smallestProviderBodyNode).parent(null).value(new ScientificNumber(2, 0)).factor(new ScientificNumber(2, 0)).build();
         lastApiNode.smallestProviderBodyNode.setSmallestActiveBody(lastApiNode.limitBody);
         lastApiNode.smallestProviderBodyNode.setLargestActiveBody(lastApiNode.limitBody);
+        lastApiNode.smallestProviderBodyNode.setFirstActiveBody(lastApiNode.limitBody);
         lastApiNode.setSmallestExtendableBodyNode(null);
         lastApiNode.setLargestExtendableBodyNode(null);
     }

@@ -39,9 +39,8 @@ public class TransitionNode extends MatrixNode{
         lastTransition.limitBody.setParentNodeConnection(lastTransition.smallestExtendableBodyNode.getFirstPnc());
         lastTransition.smallestExtendableBodyNode.setSmallestActiveBody(lastTransition.limitBody);
         lastTransition.smallestExtendableBodyNode.setLargestActiveBody(lastTransition.limitBody);
+        lastTransition.smallestExtendableBodyNode.setFirstActiveBody(lastTransition.limitBody);
         ApiNode.getLastApiNode().getLimitBody().getSuperiorOffSprings().add(lastTransition.limitBody);
-        //ApiNode.getLastApiNode().getLimitBody().getActtiveOffsprings().add(lastTransition.limitBody);
-        //ApiNode.getLastApiNode().getLimitBody().getOffsprings().add(lastTransition.limitBody);
         return lastTransition;
     }
 

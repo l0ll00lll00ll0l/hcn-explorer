@@ -64,6 +64,7 @@ public abstract class MatrixNode {
             if (generatedBody.getBodyNode().getSmallestActiveBody() == null) {
                 generatedBody.getBodyNode().setSmallestActiveBody(generatedBody);
                 generatedBody.getBodyNode().setLargestActiveBody(generatedBody);
+                generatedBody.getBodyNode().setFirstActiveBody(generatedBody);
             } else {
                 generatedBody.getBodyNode().getLargestActiveBody().setNextActiveBody(generatedBody);
                 generatedBody.setPrevActiveBody(generatedBody.getBodyNode().getLargestActiveBody());

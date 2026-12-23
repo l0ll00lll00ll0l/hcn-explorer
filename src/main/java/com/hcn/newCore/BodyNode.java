@@ -34,6 +34,7 @@ public class BodyNode {
     private ParentNodeConnection largestActiveParentNodeConnection = null;
     @Builder.Default
     private ParentNodeConnection nextActiveParentNodeConnection = null;
+    private Body firstActiveBody;
     private Body smallestActiveBody;
     private Body largestActiveBody;
     private final List<ParentNodeConnection> offSpringPncs = new ArrayList<>();
@@ -56,15 +57,15 @@ public class BodyNode {
 
     public List<Body> getDeactivatedBodies() {
         List<Body> deactivatedBodies = new ArrayList<>();
-        if (smallestActiveBody == null) {
+        if (smallestActiveBody == firstActiveBody) {
             return deactivatedBodies;
         }
-        Body walker = smallestActiveBody;
+        Body walker = firstActiveBody;
 
 
-        while (walker.getPrevActiveBody() != null) {
-            walker = walker.getPrevActiveBody();
-            deactivatedBodies.add(0, walker);
+        while (walker != null && !walker.equals(smallestActiveBody)) {
+            deactivatedBodies.add(walker);
+            walker = walker.getNextActiveBody();
         }
 
         return deactivatedBodies;
