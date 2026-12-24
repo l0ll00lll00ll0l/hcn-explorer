@@ -50,7 +50,6 @@ public class Matrix {
 
         Prime.initialize();
         ApiNode.initialize();
-        TransitionNode.initialize();
         HcnGenerator.initialize();
         ActiveInterval.initialize();
         ReferenceInterval.initialize();
@@ -69,7 +68,6 @@ public class Matrix {
 
         Prime.initialize();
         ApiNode.initialize();
-        TransitionNode.initialize();
         HcnGenerator.initialize();
         ActiveInterval.initialize();
         ReferenceInterval.initialize();
@@ -86,7 +84,6 @@ public class Matrix {
     public void initializeBodyBuffer() {
         Prime.initialize();
         ApiNode.initialize();
-        TransitionNode.initialize();
         HcnGenerator.initialize();
     }
 

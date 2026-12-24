@@ -14,49 +14,12 @@ import java.util.List;
 @Slf4j
 public class TransitionNode extends MatrixNode{
 
-    public static TransitionNode lastTransition;
-    public static TransitionNode getLastTransition() {return lastTransition;}
+
     public static void reset() { lastTransition = null;    }
-
-    public static TransitionNode initialize() {
-
-        lastTransition = TransitionNode.builder().transitionFrom(2).transitionTo(1).valueLimit(new ScientificNumber(6, 0)).build();
-        lastTransition.firstPrime = Prime.getFirstPrime().getNextPrime();
-        lastTransition.lastPrime = Prime.getFirstPrime().getNextPrime();
-        lastTransition.smallestExtendableBodyNode = BodyNode.builder().parentNode(lastTransition).bodyNodeId(1).value(new ScientificNumber(3, 0)).factor(new ScientificNumber(2, 0)).build();
-        lastTransition.largestExtendableBodyNode = lastTransition.smallestExtendableBodyNode;
-        lastTransition.smallestProviderBodyNode = lastTransition.smallestExtendableBodyNode;
-        lastTransition.nextBodyNode = BodyNode.builder().smallerBodyNode(lastTransition.smallestExtendableBodyNode).parentNode(lastTransition).bodyNodeId(2).value(new ScientificNumber(9, 0)).factor(new ScientificNumber(3, 0)).build();
-        lastTransition.smallestExtendableBodyNode.setLargerBodyNode(lastTransition.nextBodyNode);
-        ApiNode.getLastApiNode().setNextMatrixNode(lastTransition);
-        lastTransition.setPrevMatrixNode(ApiNode.getLastApiNode());
-        lastTransition.limitBody = Body.builder().bodyNode(lastTransition.smallestExtendableBodyNode).parent(ApiNode.getLastApiNode().getLimitBody()).value(new ScientificNumber(6, 0)).factor(new ScientificNumber(4, 0)).build();
-        lastTransition.smallestExtendableBodyNode.setFirstPnc(ParentNodeConnection.builder().localNode(lastTransition.smallestExtendableBodyNode).parentBodyProvider(ApiNode.getLastApiNode().smallestProviderBodyNode).limitBody(lastTransition.limitBody).prevPnc(null).hasActiveOffspring(true).build());
-        lastTransition.smallestExtendableBodyNode.setSmallestActiveParentNodeConnection(lastTransition.smallestExtendableBodyNode.getFirstPnc());
-        lastTransition.smallestExtendableBodyNode.setLargestActiveParentNodeConnection(lastTransition.smallestExtendableBodyNode.getFirstPnc());
-        lastTransition.smallestExtendableBodyNode.setNextActiveParentNodeConnection(ParentNodeConnection.builder().localNode(lastTransition.smallestExtendableBodyNode).parentBodyProvider(ApiNode.getLastApiNode().nextBodyNode).limitBody(null).prevPnc(lastTransition.smallestExtendableBodyNode.getSmallestActiveParentNodeConnection()).build());
-        ApiNode.getLastApiNode().getSmallestProviderBodyNode().getOffSpringPncs().add(lastTransition.smallestExtendableBodyNode.getFirstPnc());
-        lastTransition.limitBody.setParentNodeConnection(lastTransition.smallestExtendableBodyNode.getFirstPnc());
-        lastTransition.smallestExtendableBodyNode.setSmallestActiveBody(lastTransition.limitBody);
-        lastTransition.smallestExtendableBodyNode.setLargestActiveBody(lastTransition.limitBody);
-        lastTransition.smallestExtendableBodyNode.setFirstActiveBody(lastTransition.limitBody);
-        ApiNode.getLastApiNode().getLimitBody().getSuperiorOffSprings().add(lastTransition.limitBody);
-        return lastTransition;
-    }
 
     private final int transitionFrom;
     private final int transitionTo;
     private Prime lastPrime;
-
-    public static List<Body> pollNextBody() {
-        ScientificNumber matrixExtensionLimit = lastTransition.valueLimit.multiply(new ScientificNumber(2, 0));
-        lastTransition.extendMatrix(matrixExtensionLimit);
-        while (lastTransition.getSmallestExtendableBodyNode().hasBodyNodeExceededExtensionLimit()) {
-            lastTransition.getSmallestExtendableBodyNode().deactivate();
-        }
-        Matrix.increasePollBodyCounter();
-        return new ArrayList<>(lastTransition.getGeneratedBodies());
-    }
 
     /*
     private Prime releaseFirstIndex() {

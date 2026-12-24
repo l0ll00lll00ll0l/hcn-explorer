@@ -366,8 +366,8 @@ public class NewCoreController {
         Prime.reset();
         Passing.reset();
         RecorderBody.reset();
-        TransitionNode.reset();
         HcnGenerator.reset();
+        MatrixNode.reset();
         com.hcn.newCore.interval.ActiveInterval.reset();
         com.hcn.newCore.interval.ReferenceInterval.reset();
         Matrix.reset();
@@ -507,7 +507,7 @@ public class NewCoreController {
 
     public List<MatrixNode> getMatrixChain() {
         List<MatrixNode> chain = new ArrayList<>();
-        MatrixNode current = TransitionNode.lastTransition;
+        MatrixNode current = MatrixNode.lastTransition;
         while (current != null) {
             chain.add(current);
             current = current.getPrevMatrixNode();

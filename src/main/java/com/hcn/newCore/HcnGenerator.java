@@ -33,7 +33,7 @@ public class HcnGenerator implements Comparable<HcnGenerator> {
 
     public static void createHcnGeneratorsForBufferBodyMode() {
 
-        List<Body> newBodies = TransitionNode.pollNextBody();
+        List<Body> newBodies = MatrixNode.pollNextBody();
         //log.debug("nextBody: {}", nextBody);
         //Body.getBodyBuffer().get(0).matrixMaintainCheck();
         newBodies.forEach(HcnGenerator::new);
@@ -68,8 +68,8 @@ public class HcnGenerator implements Comparable<HcnGenerator> {
     private RecorderBody recorderBody;
 
     public HcnGenerator(Body newHunterBody) {
-        newHunterBody.createPowerGroups(this);
-        createHeadAndTailArrays(newHunterBody);
+        //newHunterBody.createPowerGroups(this);
+        //createHeadAndTailArrays(newHunterBody);
         this.value = newHunterBody.getValue();
         this.factor = newHunterBody.getFactor();
         this.previousHcnGenerator = lastHcnGenerator;
