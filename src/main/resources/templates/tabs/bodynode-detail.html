@@ -2,126 +2,39 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
 <div th:fragment="content">
-    <div th:if="${selectedBodyNode != null}">
-        <div style="display:flex; gap:16px; align-items:flex-start;">
-
-        <!-- Left: all bodies in this matrixNode -->
-        <div>
-            <table class="level-table">
-                <thead><tr><th>#</th><th>Body</th><th>Value</th><th>Factor</th><th>Offsprings</th><th>Extendable</th></tr></thead>
-                <tbody>
-                    <tr th:each="body, bIter : ${T(com.hcn.newCore.Matrix).GUIgetBodyNodeLeftPanelBodies(selectedBodyNode)}"
-                        th:style="${body.bodyNode == selectedBodyNode} ? ('background:' + (${!body.recorder} ? '#e53935' : (${body.extendable} ? '#90ee90' : '#d0d0d0'))) : 'background:white;'">
-
-                        <td th:text="${bIter.index}"></td>
-                        <td th:text="${@newCoreController.guiString(body)}"></td>
-                        <td th:text="${body.value}"></td>
-                        <td th:text="${body.factor}"></td>
-                        <td><span th:each="e : ${T(com.hcn.newCore.Matrix).getOffspringMap(body)}" th:text="${e.key}"
-                                  th:style="'display:inline-block; min-width:18px; text-align:center; margin-right:2px; padding:0 3px; background:' + (${e.value} ? '#90ee90' : '#e53935; color:white')"></span></td>
-                        <td th:text="${body.extendable}"></td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Right: active PNCs for this bodyNode -->
-        <div>
-            <table class="level-table">
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>Limit Body</th>
-                        <th>Value</th>
-                        <th>Factor</th>
-                        <th>Has Active Offspring</th>
-                        <th>Next Parent</th>
-                        <th>Extendable</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr th:each="pnc : ${T(com.hcn.newCore.Matrix).GUIgetDeactivatedPncs(selectedBodyNode)}" style="background:#d0d0d0;">
-                        <td th:text="${pnc.parentBodyProvider.bodyNodeId}"></td>
-                        <td th:text="${pnc.limitBody != null ? @newCoreController.guiString(pnc.limitBody) : ''}"></td>
-                        <td th:text="${pnc.limitBody != null ? pnc.limitBody.value : ''}"></td>
-                        <td th:text="${pnc.limitBody != null ? pnc.limitBody.factor : ''}"></td>
-                        <td th:text="${pnc.hasActiveOffspring}"></td>
-                        <td th:text="${pnc.limitBody != null ? (pnc.limitBody.parent.nextActiveBody != null ? '✓' : '✗') : ''}"></td>
-                        <td th:text="${pnc.parentBodyProvider.extendable}"></td>
-                    </tr>
-                    <th:block th:each="pnc : ${T(com.hcn.newCore.Matrix).GUIgetActivePncs(selectedBodyNode)}">
-                        <tr style="background:#90ee90;">
-                            <td th:text="${pnc.parentBodyProvider.bodyNodeId}"></td>
-                            <td th:text="${pnc.limitBody != null ? @newCoreController.guiString(pnc.limitBody) : ''}"></td>
-                            <td th:text="${pnc.limitBody != null ? pnc.limitBody.value : ''}"></td>
-                            <td th:text="${pnc.limitBody != null ? pnc.limitBody.factor : ''}"></td>
-                            <td th:text="${pnc.hasActiveOffspring}"></td>
-                            <td th:text="${pnc.limitBody != null ? (pnc.limitBody.parent.nextActiveBody != null ? '✓' : '✗') : ''}"></td>
-                            <td th:text="${pnc.parentBodyProvider.extendable}"></td>
-                        </tr>
-                    </th:block>
-                    <tr th:if="${selectedBodyNode.nextActiveParentNodeConnection != null}"
-                        th:style="'background:' + (${selectedBodyNode.nextPncAllowed} ? '#add8e6' : '#e53935') + ';'">
-                        <td th:text="${selectedBodyNode.nextActiveParentNodeConnection.parentBodyProvider.bodyNodeId}"></td>
-                        <td th:text="${selectedBodyNode.nextActiveParentNodeConnection.joiningParentBody != null ? @newCoreController.guiString(selectedBodyNode.nextActiveParentNodeConnection.joiningParentBody) : ''}"></td>
-                        <td th:text="${selectedBodyNode.nextActiveParentNodeConnection.joiningParentBody != null ? selectedBodyNode.nextActiveParentNodeConnection.calculateJoiningValue() : ''}"></td>
-                        <td></td>
-                        <td></td>
-                        <td></td>
-                    </tr>
-                </tbody>
-            </table>
-            <div th:if="${selectedBodyNode.smallestActiveBody != null and selectedBodyNode.largerBodyNode != null}"
-                 style="margin-top:6px; font-size:0.9em; color:#555;">
-                Extension Limit: <strong th:text="${selectedBodyNode.extensionLimit.orElse(null)}"></strong>
-            </div>
-            <table class="level-table" style="margin-top:8px;">
-                <thead>
-                    <tr><th>#</th><th>Limit Body</th><th>Value</th><th>Factor</th></tr>
-                </thead>
-                <tbody>
-                    <tr th:each="pnc : ${selectedBodyNode.offSpringPncs}">
-                        <td th:text="${pnc.localNode.bodyNodeId}"></td>
-                        <td th:text="${pnc.limitBody != null ? @newCoreController.guiString(pnc.limitBody) : ''}"></td>
-                        <td th:text="${pnc.limitBody != null ? pnc.limitBody.value : ''}"></td>
-                        <td th:text="${pnc.limitBody != null ? pnc.limitBody.factor : ''}"></td>
-                    </tr>
-                </tbody>
-            </table>
-            <table class="level-table" style="margin-top:8px;">
-                <thead><tr><th>#</th><th>Body</th><th>Value</th><th>Factor</th><th>Offsprings</th><th>Extendable</th></tr></thead>
-                <tbody>
-                    <tr th:each="body, bIter : ${T(com.hcn.newCore.Matrix).GUIgetBodyNodeRightPanelDeactBodies(selectedBodyNode)}"
-                        th:style="'background:' + (${body.superiorOffSprings.isEmpty()} ? '#e53935' : '#d0d0d0') + ';'">
-                        <td th:text="${bIter.index}"></td>
-                        <td th:text="${@newCoreController.guiString(body)}"></td>
-                        <td th:text="${body.value}"></td>
-                        <td th:text="${body.factor}"></td>
-                        <td><span th:each="e : ${T(com.hcn.newCore.Matrix).getOffspringMap(body)}" th:text="${e.key}"
-                                  th:style="'display:inline-block; min-width:18px; text-align:center; margin-right:2px; padding:0 3px; background:' + (${e.value} ? '#90ee90' : '#e53935; color:white')"></span></td>
-                        <td th:text="${body.extendable}"></td>
-                    </tr>
-                </tbody>
-            </table>
-            <table class="level-table" style="margin-top:8px;">
-                <thead><tr><th>#</th><th>Body</th><th>Value</th><th>Factor</th><th>Offsprings</th><th>Extendable</th></tr></thead>
-                <tbody>
-                    <tr th:each="body, bIter : ${T(com.hcn.newCore.Matrix).GUIgetBodyNodeRightPanelBodies(selectedBodyNode)}"
-                        th:style="'background:' + (${!body.recorder} ? '#e53935' : (${body.extendable} ? '#90ee90' : '#d0d0d0')) + ';'">
-                        <td th:text="${bIter.index}"></td>
-                        <td th:text="${@newCoreController.guiString(body)}"></td>
-                        <td th:text="${body.value}"></td>
-                        <td th:text="${body.factor}"></td>
-                        <td><span th:each="e : ${T(com.hcn.newCore.Matrix).getOffspringMap(body)}" th:text="${e.key}"
-                                  th:style="'display:inline-block; min-width:18px; text-align:center; margin-right:2px; padding:0 3px; background:' + (${e.value} ? '#90ee90' : '#e53935; color:white')"></span></td>
-                        <td th:text="${body.extendable}"></td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        </div>
+    <div style="margin-bottom:8px; font-size:12px;">
+        <span>valueLimit: <strong th:text="${matrixNode.valueLimit}"></strong></span>
+        <span style="margin-left:16px;">extensionLimit:
+            <strong th:text="${selectedBodyNode != null ? selectedBodyNode.extensionLimit.orElse(null) : null}"></strong>
+        </span>
     </div>
+    <table class="level-table" style="width:auto;">
+        <thead><tr><th>#</th><th>Body</th><th>Value</th><th>Factor</th><th th:each="id : ${offspringColumns}" th:text="${id}" style="text-align:center; padding:4px 3px;"></th><th>Extendable</th></tr></thead>
+        <tbody>
+            <tr th:each="row, bIter : ${deactivatedRows}" th:style="'background:' + ${row.bg}">
+                <td th:text="${bIter.index}"></td>
+                <td th:text="${@newCoreController.guiString(row.body)}"></td>
+                <td th:text="${row.body.value}"></td>
+                <td th:text="${row.body.factor}"></td>
+                <td th:each="id : ${offspringColumns}" th:text="${row.offsprings.containsKey(id) ? id : ''}"
+                    th:style="'text-align:center; padding:4px 3px;' + (${row.offsprings.get(id) == null} ? '' : (${row.offsprings.get(id)} ? 'background:#90ee90;' : 'background:#e53935; color:white;'))"></td>
+                <td th:text="${row.body.extendable}"></td>
+            </tr>
+        </tbody>
+        <tbody>
+            <tr><td th:colspan="${5 + offspringColumns.size()}" style="border:none; height:8px; padding:0;"></td></tr>
+            <tr><th>#</th><th>Body</th><th>Value</th><th>Factor</th><th th:each="id : ${offspringColumns}" th:text="${id}" style="text-align:center; padding:4px 3px;"></th><th>Extendable</th></tr>
+            <tr th:each="row, bIter : ${activeRows}" th:style="'background:' + ${row.bg}">
+                <td th:text="${bIter.index}"></td>
+                <td th:text="${@newCoreController.guiString(row.body)}"></td>
+                <td th:text="${row.body.value}"></td>
+                <td th:text="${row.body.factor}"></td>
+                <td th:each="id : ${offspringColumns}" th:text="${row.offsprings.containsKey(id) ? id : ''}"
+                    th:style="'text-align:center; padding:4px 3px;' + (${row.offsprings.get(id) == null} ? '' : (${row.offsprings.get(id)} ? 'background:#90ee90;' : 'background:#e53935; color:white;'))"></td>
+                <td th:text="${row.body.extendable}"></td>
+            </tr>
+        </tbody>
+    </table>
 </div>
 </body>
 </html>

@@ -26,11 +26,14 @@ import org.springframework.web.bind.annotation.ResponseBody;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 
 @Controller
 @Slf4j
@@ -130,18 +133,12 @@ public class NewCoreController {
     public String bodynodeMatrixNode(Model model,
                                      @RequestParam(defaultValue = "0") int matrixNodeIdx) {
         activeMatrixNodeIdx = matrixNodeIdx;
-        List<MatrixNode> chain = getMatrixChain();
-        MatrixNode node = chain.get(activeMatrixNodeIdx);
+        MatrixNode node = getMatrixChain().get(activeMatrixNodeIdx);
         List<BodyNode> bodyNodes = getBodyNodes(node);
-        int activeBodyNodeId = activeBodyNodePerMatrixNode.computeIfAbsent(matrixNodeIdx,
-            k -> bodyNodes.isEmpty() ? -1
-                    : node.getLargestExtendableBodyNode() != null
-                        ? node.getLargestExtendableBodyNode().getBodyNodeId()
-                        : bodyNodes.get(0).getBodyNodeId());
         model.addAttribute("matrixNodeIdx", matrixNodeIdx);
         model.addAttribute("bodyNodes", bodyNodes);
         model.addAttribute("bodyNodeStyles", getBodyNodeTabStyles(node));
-        model.addAttribute("activeBodyNodeId", activeBodyNodeId);
+        model.addAttribute("activeBodyNodeId", getSelectedBodyNodeId(node, matrixNodeIdx, bodyNodes));
         return "tabs/bodynode-matrixnode :: content";
     }
 
@@ -151,16 +148,57 @@ public class NewCoreController {
                                  @RequestParam(defaultValue = "-1") int bodyNodeId) {
         activeMatrixNodeIdx = matrixNodeIdx;
         if (bodyNodeId >= 0) activeBodyNodePerMatrixNode.put(matrixNodeIdx, bodyNodeId);
-        int activeBodyNodeId = activeBodyNodePerMatrixNode.getOrDefault(matrixNodeIdx, -1);
-        List<MatrixNode> chain = getMatrixChain();
-        MatrixNode node = chain.get(activeMatrixNodeIdx);
+        MatrixNode node = getMatrixChain().get(activeMatrixNodeIdx);
         List<BodyNode> bodyNodes = getBodyNodes(node);
-        BodyNode selected = bodyNodes.stream().filter(bn -> bn.getBodyNodeId() == activeBodyNodeId).findFirst().orElse(null);
-        if (selected == null) selected = node.getLargestExtendableBodyNode();
-        if (selected == null && !bodyNodes.isEmpty()) selected = bodyNodes.get(0);
-        model.addAttribute("selectedBodyNode", selected);
+        int selectedId = getSelectedBodyNodeId(node, matrixNodeIdx, bodyNodes);
+        BodyNode selectedBodyNode = bodyNodes.stream().filter(bn -> bn.getBodyNodeId() == selectedId).findFirst().orElse(null);
+
+        List<BodyRow> deactivatedRows = new ArrayList<>();
+        for (Body body : node.getDeactivatedBodies()) {
+            deactivatedRows.add(new BodyRow(body, Matrix.getOffspringMap(body),
+                    body.getBodyNode() == selectedBodyNode ? DEACTIVATED_SELECTED_BG : GREY_BG));
+        }
+        List<BodyRow> activeRows = new ArrayList<>();
+        for (Body body : node.getActiveBodies()) {
+            String bg;
+            if (body.getBodyNode() == selectedBodyNode) {
+                bg = body.isExtendable() ? ACTIVE_SELECTED_BG : DEACTIVATED_SELECTED_BG;
+            } else {
+                bg = body.isExtendable() ? "white" : GREY_BG;
+            }
+            activeRows.add(new BodyRow(body, Matrix.getOffspringMap(body), bg));
+        }
+
+        if (selectedBodyNode != null) {
+            ScientificNumber smallestActiveValue = activeRows.isEmpty() ? null : activeRows.get(0).body().getValue();
+            for (Body discarded : selectedBodyNode.getDiscardedOffsprings()) {
+                if (smallestActiveValue != null && discarded.getValue().isBiggerThan(smallestActiveValue)) {
+                    activeRows.add(new BodyRow(discarded, Matrix.getOffspringMap(discarded), ACTIVE_DISCARDED_BG));
+                } else {
+                    deactivatedRows.add(new BodyRow(discarded, Matrix.getOffspringMap(discarded), DEACTIVATED_DISCARDED_BG));
+                }
+            }
+        }
+        deactivatedRows.sort(Comparator.comparing(BodyRow::body));
+        activeRows.sort(Comparator.comparing(BodyRow::body));
+
         model.addAttribute("matrixNode", node);
+        model.addAttribute("selectedBodyNode", selectedBodyNode);
+        TreeSet<Integer> offspringColumns = new TreeSet<>();
+        deactivatedRows.forEach(row -> offspringColumns.addAll(row.offsprings().keySet()));
+        activeRows.forEach(row -> offspringColumns.addAll(row.offsprings().keySet()));
+        model.addAttribute("offspringColumns", offspringColumns);
+        model.addAttribute("deactivatedRows", deactivatedRows);
+        model.addAttribute("activeRows", activeRows);
         return "tabs/bodynode-detail :: content";
+    }
+
+    private int getSelectedBodyNodeId(MatrixNode node, int matrixNodeIdx, List<BodyNode> bodyNodes) {
+        Integer stored = activeBodyNodePerMatrixNode.get(matrixNodeIdx);
+        if (stored != null && bodyNodes.stream().anyMatch(bn -> bn.getBodyNodeId() == stored)) {
+            return stored;
+        }
+        return node.getSmallestProviderBodyNode() != null ? node.getSmallestProviderBodyNode().getBodyNodeId() : -1;
     }
 
     @GetMapping("/newcore/tab")
@@ -187,39 +225,19 @@ public class NewCoreController {
                     List<BodyNode> providerNodes = matrix.getProvidingOnlyBodyNodes(node);
 
                     for (BodyNode bn : providerNodes) {
-                        List<PncRow> pncs = new ArrayList<>();
-                        List<ParentNodeConnection> activePncs = Matrix.GUIgetActivePncs(bn);
-                        for (ParentNodeConnection pnc : activePncs) {
-                            pncs.add(0, new PncRow(pnc.getParentBodyProvider().getBodyNodeId(), pnc.getLimitBody() != null ? guiString(pnc.getLimitBody()) : "null", pnc.isHasActiveOffspring() ? "true" : "false", !pnc.isExtendable() ? "#d0d0d0" : pnc.isHasActiveOffspring() ? "#90ee90" : "#add8e6"));
-                        }
-                        ParentNodeConnection nextActive = bn.getNextActiveParentNodeConnection();
-                        if (nextActive != null) {
-                            pncs.add(0, new PncRow(nextActive.getParentBodyProvider().getBodyNodeId(), nextActive.getJoiningParentBody() != null ? nextActive.calculateJoiningValue().toString() : "null", "", "white"));
-                        }
-                        rows.add(0, new BodyNodeRow(bn.getBodyNodeId(), bn.getValue().toString(), bn.getFactor().toString(), pncs, bn.getActiveOffspringCounter(), "#d0d0d0"));
+
+                        rows.add(0, new BodyNodeRow(bn.getBodyNodeId(), bn.getValue().toString(), bn.getFactor().toString(), bn.getActiveOffspringCounter(), "#d0d0d0"));
                     }
 
 
                     List<BodyNode> activeNodes = matrix.getExtendableBodyNodes(node);
                     for (BodyNode bn : activeNodes) {
-                        List<PncRow> pncs = new ArrayList<>();
-                        List<ParentNodeConnection> activePncs = Matrix.GUIgetActivePncs(bn);
-                        for (ParentNodeConnection pnc : activePncs) {
-                            pncs.add(0, new PncRow(pnc.getParentBodyProvider().getBodyNodeId(), pnc.getLimitBody() != null ? guiString(pnc.getLimitBody()) : "null", pnc.isHasActiveOffspring() ? "true" : "false", !pnc.isExtendable() ? "#d0d0d0" : pnc.isHasActiveOffspring() ? "#90ee90" : "#add8e6"));
-                        }
-                        ParentNodeConnection nextActive = bn.getNextActiveParentNodeConnection();
-                        if (nextActive != null) {
-                            pncs.add(0, new PncRow(nextActive.getParentBodyProvider().getBodyNodeId(), nextActive.getJoiningParentBody() != null ? nextActive.calculateJoiningValue().toString() : "null", "", "white"));
-                        }
-                        rows.add(0, new BodyNodeRow(bn.getBodyNodeId(), bn.getValue().toString(), bn.getFactor().toString(), pncs, bn.getActiveOffspringCounter(), bn.getSmallestActiveBody() != null ? "#90ee90" : "#add8e6"));
+
+                        rows.add(0, new BodyNodeRow(bn.getBodyNodeId(), bn.getValue().toString(), bn.getFactor().toString(), bn.getActiveOffspringCounter(), bn.getActiveOffspringCounter() > 0 ? "#90ee90" : "#add8e6"));
                     }
                     BodyNode nextBodyNode = node.getNextBodyNode();
-                    List<PncRow> pncs = new ArrayList<>();
-                    ParentNodeConnection nextActive = nextBodyNode.getNextActiveParentNodeConnection();
-                    if (nextActive != null) {
-                        pncs.add(0, new PncRow(nextActive.getParentBodyProvider().getBodyNodeId(), nextActive.getJoiningParentBody() != null ? nextActive.calculateJoiningValue().toString() : "null", "", "white"));
-                    }
-                    rows.add(0, new BodyNodeRow(nextBodyNode.getBodyNodeId(), nextBodyNode.getValue().toString(), nextBodyNode.getFactor().toString(), pncs, nextBodyNode.getActiveOffspringCounter(), "white"));
+
+                    rows.add(0, new BodyNodeRow(nextBodyNode.getBodyNodeId(), nextBodyNode.getValue().toString(), nextBodyNode.getFactor().toString(), nextBodyNode.getActiveOffspringCounter(), "white"));
                     bodyNodesPerNode.add(rows);
                 }
                 model.addAttribute("bodyNodesPerNode", bodyNodesPerNode);
@@ -645,8 +663,14 @@ public class NewCoreController {
         return result;
     }
 
-    public record PncRow(int parentBodyNodeId, String limitBody, String activeBodyCounter, String bg) {}
-    public record BodyNodeRow(int bodyNodeId, String value, String factor, List<PncRow> pncs, int activeOffspringCounter, String bg) {}
+    private static final String GREY_BG = "#d0d0d0";
+    private static final String ACTIVE_SELECTED_BG = "#90ee90";
+    private static final String DEACTIVATED_SELECTED_BG = "#a9c9a4";
+    private static final String ACTIVE_DISCARDED_BG = "#e53935";
+    private static final String DEACTIVATED_DISCARDED_BG = "#d9a5a5";
+
+    public record BodyRow(Body body, TreeMap<Integer, Boolean> offsprings, String bg) {}
+    public record BodyNodeRow(int bodyNodeId, String value, String factor, int activeOffspringCounter, String bg) {}
 
     public String matrixNodeLabel(MatrixNode node) {
         if (node instanceof ApiNode a) {
@@ -663,27 +687,26 @@ public class NewCoreController {
     public List<BodyNode> getBodyNodes(MatrixNode node) {
         List<BodyNode> result = new ArrayList<>();
         result.add(node.getNextBodyNode());
-        List<BodyNode> extendable = new ArrayList<>(matrix.getExtendableBodyNodes(node));
+        List<BodyNode> extendable = new ArrayList<>(Matrix.getExtendableBodyNodes(node));
         Collections.reverse(extendable);
         result.addAll(extendable);
-        List<BodyNode> providingOnly = new ArrayList<>(matrix.getProvidingOnlyBodyNodes(node));
+        List<BodyNode> providingOnly = new ArrayList<>(Matrix.getProvidingOnlyBodyNodes(node));
         Collections.reverse(providingOnly);
         result.addAll(providingOnly);
-        result.addAll(matrix.getDeactivatedBodyNodes(node));
+        result.addAll(Matrix.getDeactivatedBodyNodes(node));
         return result;
     }
 
     public Map<Integer, String> getBodyNodeTabStyles(MatrixNode node) {
         Map<Integer, String> styles = new HashMap<>();
-        BodyNode next = node.getNextBodyNode();
-        styles.put(next.getBodyNodeId(), "background:white; color:black;");
-        for (BodyNode bn : matrix.getExtendableBodyNodes(node)) {
-            styles.put(bn.getBodyNodeId(), "background:" + (bn.getSmallestActiveBody() != null ? "#90ee90" : "#add8e6") + "; color:black;");
+        styles.put(node.getNextBodyNode().getBodyNodeId(), "background:white; color:black;");
+        for (BodyNode bn : Matrix.getExtendableBodyNodes(node)) {
+            styles.put(bn.getBodyNodeId(), "background:" + (bn.getActiveOffspringCounter() > 0 ? "#90ee90" : "#add8e6") + "; color:black;");
         }
-        for (BodyNode bn : matrix.getProvidingOnlyBodyNodes(node)) {
+        for (BodyNode bn : Matrix.getProvidingOnlyBodyNodes(node)) {
             styles.put(bn.getBodyNodeId(), "background:#d0d0d0; color:black;");
         }
-        for (BodyNode bn : matrix.getDeactivatedBodyNodes(node)) {
+        for (BodyNode bn : Matrix.getDeactivatedBodyNodes(node)) {
             styles.put(bn.getBodyNodeId(), "background:black; color:white;");
         }
         return styles;

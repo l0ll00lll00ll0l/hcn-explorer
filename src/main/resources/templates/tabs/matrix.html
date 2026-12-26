@@ -11,11 +11,7 @@
                          th:style="'cursor:pointer; display:flex; align-items:center; gap:6px;'"
                          th:onclick="'openBodyNode(' + ${iter.index} + ',' + ${bn.bodyNodeId()} + ')'">
                         <span class="transition-id" th:style="'display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;border:2px solid #333;font-weight:bold;background:' + ${bn.bg()}" th:text="${bn.bodyNodeId()}"></span>
-                        <div style="display:flex; flex-direction:column;">
-                            <div th:each="pnc : ${bn.pncs()}" class="transition-panel" th:style="'margin:1px 0; background:' + ${pnc.bg()}">
-                                <span th:text="${pnc.parentBodyNodeId()}"></span>
-                            </div>
-                        </div>
+                        <span th:text="${bn.activeOffspringCounter()}"></span>
                     </div>
                 </div>
                 <div class="matrix-box-footer">
@@ -30,11 +26,7 @@
                          th:style="'cursor:pointer; display:flex; align-items:center; gap:6px;'"
                          th:onclick="'openBodyNode(' + ${iter.index} + ',' + ${bn.bodyNodeId()} + ')'">
                         <span class="transition-id" th:style="'display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;border:2px solid #333;font-weight:bold;background:' + ${bn.bg()}" th:text="${bn.bodyNodeId()}"></span>
-                        <div style="display:flex; flex-direction:column;">
-                            <div th:each="pnc : ${bn.pncs()}" class="transition-panel" th:style="'margin:1px 0; background:' + ${pnc.bg()}">
-                                <span th:text="${pnc.parentBodyNodeId()}"></span>
-                            </div>
-                        </div>
+                        <span th:text="${bn.activeOffspringCounter()}"></span>
                     </div>
                 </div>
                 <div class="matrix-box-footer">

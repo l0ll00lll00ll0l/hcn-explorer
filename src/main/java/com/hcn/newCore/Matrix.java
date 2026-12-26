@@ -116,98 +116,7 @@ public class Matrix {
     public static void increasePollBodyCounter() {pollBodyCounter++;}
     public int getPollBodyCounter() {return pollBodyCounter;}
     public static int getLastInterval() {return ActiveInterval.getCurrentActiveInterval().getInterval();}
-    
-    public static List<Body> GUIgetBodyNodeLeftPanelBodies(BodyNode bodyNode) {
-        TreeSet<Body> matrixActiveBodies = new TreeSet<>(getAllMatrixNodeBodies(bodyNode.getParentNode()));
-        matrixActiveBodies.addAll(bodyNode.getDiscardedOffsprings());
-        return new ArrayList<>(matrixActiveBodies);
-    }
 
-    public static List<Body> GUIgetBodyNodeRightPanelBodies(BodyNode bodyNode) {
-        TreeSet<Body> bodyNodeBodies = new TreeSet<>(bodyNode.getActiveBodies());
-        if (bodyNode.getSmallestActiveBody() != null) {
-            bodyNode.getDiscardedOffsprings().forEach(discardedOffspring -> {
-                if (discardedOffspring.getValue().isBiggerThan(bodyNode.getSmallestActiveBody().getValue())) {
-                    bodyNodeBodies.add(discardedOffspring);
-                }
-            });
-        }
-        return new ArrayList<>(bodyNodeBodies);
-    }
-
-    public static List<Body> GUIgetBodyNodeRightPanelDeactBodies(BodyNode bodyNode) {
-        TreeSet<Body> bodyNodeBodies = new TreeSet<>(bodyNode.getDeactivatedBodies());
-        if (bodyNode.getSmallestActiveBody() != null) {
-            bodyNode.getDiscardedOffsprings().forEach(discardedOffspring -> {
-                if (discardedOffspring.getValue().isNotBiggerThan(bodyNode.getSmallestActiveBody().getValue())) {
-                    bodyNodeBodies.add(discardedOffspring);
-                }
-            });
-        } else {
-            bodyNodeBodies.addAll(bodyNode.getDiscardedOffsprings());
-        }
-        return new ArrayList<>(bodyNodeBodies);
-    }
-
-    public static TreeSet<Body> getAllMatrixNodeBodies(MatrixNode matrixNode) {
-        TreeSet<Body> result = new TreeSet<>();
-
-        for (BodyNode activeBodyNode : getDeactivatedBodyNodes(matrixNode)) {
-            result.addAll(activeBodyNode.getActiveBodies());
-            result.addAll(activeBodyNode.getDeactivatedBodies());
-        }
-        for (BodyNode activeBodyNode : getProvidingOnlyBodyNodes(matrixNode)) {
-            result.addAll(activeBodyNode.getActiveBodies());
-            result.addAll(activeBodyNode.getDeactivatedBodies());
-        }
-        for (BodyNode activeBodyNode : getExtendableBodyNodes(matrixNode)) {
-            result.addAll(activeBodyNode.getActiveBodies());
-            result.addAll(activeBodyNode.getDeactivatedBodies());
-        }
-
-        return result;
-    }
-
-    public static List<ParentNodeConnection> GUIgetActivePncs(BodyNode bodyNode) {
-        List<ParentNodeConnection> activePncs = new ArrayList<>();
-        if (bodyNode.getSmallestActiveParentNodeConnection() == null) {
-            return activePncs;
-        }
-        ParentNodeConnection walker = bodyNode.getSmallestActiveParentNodeConnection();
-        while (walker != null) {
-            activePncs.add(walker);
-            if (walker == bodyNode.getLargestActiveParentNodeConnection()) break;
-            walker = walker.getNextPnc();
-        }
-        return activePncs;
-    }
-
-    public static List<ParentNodeConnection> GUIgetDeactivatedPncs(BodyNode bodyNode) {
-        List<ParentNodeConnection> deactivatedPncs = new ArrayList<>();
-        if (bodyNode.getFirstPnc() == null) {
-            return deactivatedPncs;
-        }
-        ParentNodeConnection walker = bodyNode.getFirstPnc();
-        if (bodyNode.getSmallestActiveParentNodeConnection() != null) {
-            if (bodyNode.getFirstPnc() == bodyNode.getSmallestActiveParentNodeConnection()) {
-                return deactivatedPncs;
-            } else {
-                while (walker != bodyNode.getSmallestActiveParentNodeConnection()) {
-                    deactivatedPncs.add(walker);
-                    walker = walker.getNextPnc();
-                }
-                return deactivatedPncs;
-            }
-        }
-        if (bodyNode.getNextActiveParentNodeConnection() != null && bodyNode.getNextActiveParentNodeConnection().equals(bodyNode.getFirstPnc())) {
-            return deactivatedPncs;
-        }
-        while (walker != null) {
-            deactivatedPncs.add(walker);
-            walker = walker.getNextPnc();
-        }
-        return deactivatedPncs;
-    }
 
     public static List<BodyNode> getDeactivatedBodyNodes(MatrixNode matrixNode) {
         List<BodyNode> deactivatedBodies = new ArrayList<>();
@@ -261,10 +170,10 @@ public class Matrix {
         TreeMap<Integer, Boolean> offspringMap = new TreeMap<>();
 
         body.getSuperiorOffSprings().forEach(offspring -> {
-            offspringMap.put(offspring.getBodyNode().getBodyNodeId(), true);
+            offspringMap.put(offspring.getBodyNodeId(), true);
         });
         body.getDiscardedOffSprings().forEach(offspring -> {
-            offspringMap.put(offspring.getBodyNode().getBodyNodeId(), false);
+            offspringMap.put(offspring.getBodyNodeId(), false);
         });
         return offspringMap;
     }

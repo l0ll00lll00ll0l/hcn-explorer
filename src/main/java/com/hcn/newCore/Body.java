@@ -21,8 +21,8 @@ public class Body implements Comparable<Body>{
     private ScientificNumber value;
     private ScientificNumber factor;
     private Body parent;
-    private final List<Body> superiorOffSprings = new ArrayList<>();
-    private final List<Body> discardedOffSprings = new ArrayList<>();
+    private final List<BodyNode> superiorOffSprings = new ArrayList<>();
+    private final List<BodyNode> discardedOffSprings = new ArrayList<>();
     @Builder.Default
     private Integer tempId = null;
     @Builder.Default
@@ -30,7 +30,6 @@ public class Body implements Comparable<Body>{
     @Builder.Default
     private Body prevActiveBody = null;
     private DbBody dbBody;
-    private ParentNodeConnection parentNodeConnection;
     @Builder.Default
     private boolean extendable = true;
 
@@ -47,7 +46,7 @@ public class Body implements Comparable<Body>{
     }
 
     public boolean isRecorder() {
-        return nextActiveBody != null || prevActiveBody != null || this.equals(bodyNode.getSmallestActiveBody());
+        return nextActiveBody != null || prevActiveBody != null || this.equals(bodyNode.getParentNode().getSmallestActiveBody());
     }
 
     @Override
@@ -105,12 +104,11 @@ public class Body implements Comparable<Body>{
 
     public void deactivate() {
         extendable = false;
+        bodyNode.decreaseActiveOffspringCounter();
 
-        if (bodyNode.getParentNode().getPrevMatrixNode() != null) {
-            if (this.equals(bodyNode.getSmallestActiveBody())) {
-                while (bodyNode.getSmallestActiveBody() != null && !bodyNode.getSmallestActiveBody().extendable) {
-                    bodyNode.setSmallestActiveBody(bodyNode.getSmallestActiveBody().getNextActiveBody());
-                }
+        if (this.equals(bodyNode.getParentNode().getSmallestActiveBody())) {
+            while (bodyNode.getParentNode().getSmallestActiveBody() != null && !bodyNode.getParentNode().getSmallestActiveBody().extendable) {
+                bodyNode.getParentNode().setSmallestActiveBody(bodyNode.getParentNode().getSmallestActiveBody().getNextActiveBody());
             }
         }
     }

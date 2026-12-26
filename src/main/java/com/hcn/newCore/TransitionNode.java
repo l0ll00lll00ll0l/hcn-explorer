@@ -78,6 +78,7 @@ public class TransitionNode extends MatrixNode{
     }
 
     private void updateBodyNodeValueAndFactorWithLastPrime() {
+        /*
         ScientificNumber valueMultiplier = new ScientificNumber(Math.pow(lastPrime.getIntValue(), transitionTo), 0);
         ScientificNumber factorMultiplier = new ScientificNumber(transitionTo + 1, 0);
         BodyNode bodyNodeToRecalculateValues = smallestExtendableBodyNode;
@@ -104,6 +105,8 @@ public class TransitionNode extends MatrixNode{
             generatedBody.setFactor(generatedBody.getFactor().multiply(factorMultiplier));
         });
         valueLimit = valueLimit.multiply(valueMultiplier);
+
+         */
 
     }
 
@@ -135,7 +138,7 @@ public class TransitionNode extends MatrixNode{
     }
 
     @Override
-    protected boolean isParentBodyNodeIsSuitableForNextBodyNode(BodyNode parentCandidate) {
+    public boolean isParentBodyNodeIsSuitableForBodyNode(BodyNode parentCandidate, BodyNode offspringCandidate) {
         return !(prevMatrixNode instanceof ApiNode) || parentCandidate.getBodyNodeId() >= transitionFrom;
     }
 }
