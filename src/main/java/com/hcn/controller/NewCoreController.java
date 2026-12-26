@@ -45,6 +45,8 @@ public class NewCoreController {
     private String activeActivitiesSubTab = null;
     private int activeMatrixNodeIdx = 0;
     private final Map<Integer, Integer> activeBodyNodePerMatrixNode = new HashMap<>();
+    private boolean showDeactivatedBodies = false;
+    private boolean showDiscardedOffsprings = false;
     private String currentLogLevel = "INFO";
 
     @Autowired
@@ -145,18 +147,24 @@ public class NewCoreController {
     @GetMapping("/newcore/bodynode-detail")
     public String bodynodeDetail(Model model,
                                  @RequestParam(defaultValue = "0") int matrixNodeIdx,
-                                 @RequestParam(defaultValue = "-1") int bodyNodeId) {
+                                 @RequestParam(defaultValue = "-1") int bodyNodeId,
+                                 @RequestParam(required = false) Boolean showDeactivated,
+                                 @RequestParam(required = false) Boolean showDiscarded) {
         activeMatrixNodeIdx = matrixNodeIdx;
         if (bodyNodeId >= 0) activeBodyNodePerMatrixNode.put(matrixNodeIdx, bodyNodeId);
+        if (showDeactivated != null) showDeactivatedBodies = showDeactivated;
+        if (showDiscarded != null) showDiscardedOffsprings = showDiscarded;
         MatrixNode node = getMatrixChain().get(activeMatrixNodeIdx);
         List<BodyNode> bodyNodes = getBodyNodes(node);
         int selectedId = getSelectedBodyNodeId(node, matrixNodeIdx, bodyNodes);
         BodyNode selectedBodyNode = bodyNodes.stream().filter(bn -> bn.getBodyNodeId() == selectedId).findFirst().orElse(null);
 
         List<BodyRow> deactivatedRows = new ArrayList<>();
-        for (Body body : node.getDeactivatedBodies()) {
-            deactivatedRows.add(new BodyRow(body, Matrix.getOffspringMap(body),
-                    body.getBodyNode() == selectedBodyNode ? DEACTIVATED_SELECTED_BG : GREY_BG));
+        if (showDeactivatedBodies) {
+            for (Body body : node.getDeactivatedBodies()) {
+                deactivatedRows.add(new BodyRow(body, Matrix.getOffspringMap(body),
+                        body.getBodyNode() == selectedBodyNode ? DEACTIVATED_SELECTED_BG : GREY_BG));
+            }
         }
         List<BodyRow> activeRows = new ArrayList<>();
         for (Body body : node.getActiveBodies()) {
@@ -169,12 +177,12 @@ public class NewCoreController {
             activeRows.add(new BodyRow(body, Matrix.getOffspringMap(body), bg));
         }
 
-        if (selectedBodyNode != null) {
+        if (showDiscardedOffsprings && selectedBodyNode != null) {
             ScientificNumber smallestActiveValue = activeRows.isEmpty() ? null : activeRows.get(0).body().getValue();
             for (Body discarded : selectedBodyNode.getDiscardedOffsprings()) {
                 if (smallestActiveValue != null && discarded.getValue().isBiggerThan(smallestActiveValue)) {
                     activeRows.add(new BodyRow(discarded, Matrix.getOffspringMap(discarded), ACTIVE_DISCARDED_BG));
-                } else {
+                } else if (showDeactivatedBodies) {
                     deactivatedRows.add(new BodyRow(discarded, Matrix.getOffspringMap(discarded), DEACTIVATED_DISCARDED_BG));
                 }
             }
@@ -183,6 +191,9 @@ public class NewCoreController {
         activeRows.sort(Comparator.comparing(BodyRow::body));
 
         model.addAttribute("matrixNode", node);
+        model.addAttribute("matrixNodeIdx", matrixNodeIdx);
+        model.addAttribute("showDeactivated", showDeactivatedBodies);
+        model.addAttribute("showDiscarded", showDiscardedOffsprings);
         model.addAttribute("selectedBodyNode", selectedBodyNode);
         TreeSet<Integer> offspringColumns = new TreeSet<>();
         deactivatedRows.forEach(row -> offspringColumns.addAll(row.offsprings().keySet()));

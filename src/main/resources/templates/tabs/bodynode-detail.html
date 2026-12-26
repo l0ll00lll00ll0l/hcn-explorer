@@ -7,6 +7,14 @@
         <span style="margin-left:16px;">extensionLimit:
             <strong th:text="${selectedBodyNode != null ? selectedBodyNode.extensionLimit.orElse(null) : null}"></strong>
         </span>
+        <label style="margin-left:16px;">
+            <input type="checkbox" id="bn-cb-deactivated" th:checked="${showDeactivated}"
+                   th:onchange="'setBodyListOptions(' + ${matrixNodeIdx} + ',' + ${selectedBodyNode != null ? selectedBodyNode.bodyNodeId : -1} + ')'"> Deactivated Bodies
+        </label>
+        <label style="margin-left:8px;">
+            <input type="checkbox" id="bn-cb-discarded" th:checked="${showDiscarded}"
+                   th:onchange="'setBodyListOptions(' + ${matrixNodeIdx} + ',' + ${selectedBodyNode != null ? selectedBodyNode.bodyNodeId : -1} + ')'"> Discarded Offsprings
+        </label>
     </div>
     <table class="level-table" style="width:auto;">
         <thead><tr><th>#</th><th>Body</th><th>Value</th><th>Factor</th><th th:each="id : ${offspringColumns}" th:text="${id}" style="text-align:center; padding:4px 3px;"></th><th>Extendable</th></tr></thead>
@@ -22,8 +30,8 @@
             </tr>
         </tbody>
         <tbody>
-            <tr><td th:colspan="${5 + offspringColumns.size()}" style="border:none; height:8px; padding:0;"></td></tr>
-            <tr><th>#</th><th>Body</th><th>Value</th><th>Factor</th><th th:each="id : ${offspringColumns}" th:text="${id}" style="text-align:center; padding:4px 3px;"></th><th>Extendable</th></tr>
+            <tr th:if="${showDeactivated}"><td th:colspan="${5 + offspringColumns.size()}" style="border:none; height:8px; padding:0;"></td></tr>
+            <tr th:if="${showDeactivated}"><th>#</th><th>Body</th><th>Value</th><th>Factor</th><th th:each="id : ${offspringColumns}" th:text="${id}" style="text-align:center; padding:4px 3px;"></th><th>Extendable</th></tr>
             <tr th:each="row, bIter : ${activeRows}" th:style="'background:' + ${row.bg}">
                 <td th:text="${bIter.index}"></td>
                 <td th:text="${@newCoreController.guiString(row.body)}"></td>

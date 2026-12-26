@@ -99,6 +99,10 @@ public abstract class MatrixNode {
         while (smallestExtendableBodyNode.hasBodyNodeExceededExtensionLimit()) {
             smallestExtendableBodyNode = smallestExtendableBodyNode.getLargerBodyNode();
         }
+
+        if (this instanceof ApiNode && nextMatrixNode != null && smallestProviderBodyNode.equals(largestExtendableBodyNode)) {
+            log.info("NOW {}", this);
+        }
     }
 
     private void addGeneratedBody(Body body) {

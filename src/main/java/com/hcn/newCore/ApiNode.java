@@ -54,15 +54,10 @@ public class ApiNode extends MatrixNode {
         provideNextBodyNode();
 
         prevMatrixNode.generatedBodies.forEach(activeBody -> {
-            Body generatedBody;
-            if (activeBody.getBodyNode().equals(prevMatrixNode.smallestProviderBodyNode)) {
-                generatedBody = smallestExtendableBodyNode.createBody(activeBody);
-                generatedBodies.add(generatedBody);
-            } else {
-                generatedBody = smallestExtendableBodyNode.createBody(activeBody);
-                generatedBodies.add(generatedBody);
-            }
+            Body generatedBody = smallestExtendableBodyNode.createBody(activeBody);
+            generatedBodies.add(generatedBody);
             activeBody.getSuperiorOffSprings().add(generatedBody.getBodyNode());
+            smallestExtendableBodyNode.increaseActiveOffspringCounter();
         });
 
         firstActiveBody = generatedBodies.first();
